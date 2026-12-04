@@ -752,17 +752,48 @@ function toArabic(text) {
   });
   return out;
 }
+// Person's name → Arabic: common names from this list, otherwise an approximate
+// letter-by-letter spelling with the original kept in brackets so staff can still tell who it is.
+const AR_NAMES = {'ahmed':'أحمد','ahmad':'أحمد','mohamed':'محمد','mohammed':'محمد','muhammad':'محمد','mohammad':'محمد','mohamad':'محمد','mohmed':'محمد','muhamed':'محمد','mahmoud':'محمود','mahmud':'محمود','mostafa':'مصطفى','mustafa':'مصطفى','moustafa':'مصطفى','mostafah':'مصطفى','khaled':'خالد','khalid':'خالد','ali':'علي','aly':'علي','omar':'عمر','umar':'عمر','amr':'عمرو','amro':'عمرو','hassan':'حسن','hasan':'حسن','hussein':'حسين','hussien':'حسين','husein':'حسين','hosein':'حسين','hussain':'حسين','hossam':'حسام','husam':'حسام','ibrahim':'إبراهيم','ebrahim':'إبراهيم','ismail':'إسماعيل','esmail':'إسماعيل','youssef':'يوسف','yousef':'يوسف','yousif':'يوسف','yusuf':'يوسف','yousseff':'يوسف','yasser':'ياسر','yaser':'ياسر','yassin':'ياسين','yasin':'ياسين','yaseen':'ياسين','tarek':'طارق','tarik':'طارق','tareq':'طارق','tamer':'تامر','sherif':'شريف','shereef':'شريف','sameh':'سامح','samir':'سمير','sameer':'سمير','sami':'سامي','samy':'سامي','karim':'كريم','kareem':'كريم','walid':'وليد','waleed':'وليد','wael':'وائل','hany':'هاني','hani':'هاني','hesham':'هشام','hisham':'هشام','hazem':'حازم','hamdy':'حمدي','hamdi':'حمدي','hamed':'حامد','hamid':'حامد','islam':'إسلام','eslam':'إسلام','essam':'عصام','esam':'عصام','issam':'عصام','emad':'عماد','imad':'عماد','ehab':'إيهاب','ihab':'إيهاب','ayman':'أيمن','adel':'عادل','ashraf':'أشرف','osama':'أسامة','usama':'أسامة','magdy':'مجدي','magdi':'مجدي','medhat':'مدحت','nabil':'نبيل','nabeel':'نبيل','nader':'نادر','nasser':'ناصر','naser':'ناصر','ramy':'رامي','rami':'رامي','reda':'رضا','rida':'رضا','saad':'سعد','saeed':'سعيد','sayed':'سيد','sayyed':'سيد','salah':'صلاح','fady':'فادي','fadi':'فادي','fathy':'فتحي','fathi':'فتحي','gamal':'جمال','jamal':'جمال','abdallah':'عبدالله','abdullah':'عبدالله','abdalla':'عبدالله','abdelrahman':'عبدالرحمن','abdulrahman':'عبدالرحمن','abdalrahman':'عبدالرحمن','abdo':'عبدالرحمن','abdellatif':'عبداللطيف','abdullatif':'عبداللطيف','abdelatif':'عبداللطيف','abdelaziz':'عبدالعزيز','abdulaziz':'عبدالعزيز','abdelhamid':'عبدالحميد','abdulhamid':'عبدالحميد','bassem':'باسم','basem':'باسم','belal':'بلال','bilal':'بلال','diaa':'ضياء','fares':'فارس','hatem':'حاتم','haytham':'هيثم','haitham':'هيثم','kamal':'كمال','lotfy':'لطفي','lotfi':'لطفي','maher':'ماهر','marwan':'مروان','mazen':'مازن','mina':'مينا','mohsen':'محسن','moataz':'معتز','motaz':'معتز','mounir':'منير','munir':'منير','nour':'نور','noor':'نور','ragab':'رجب','ramadan':'رمضان','shady':'شادي','shadi':'شادي','tawfik':'توفيق','tawfeek':'توفيق','yehia':'يحيى','yahia':'يحيى','yahya':'يحيى','zakaria':'زكريا','zakariya':'زكريا','ziad':'زياد','zeyad':'زياد','michael':'مايكل','mikhail':'مايكل','mark':'مارك','peter':'بيتر','george':'جورج','gerges':'جرجس','girgis':'جرجس','bishoy':'بيشوي','kirollos':'كيرلس','kerolos':'كيرلس','andrew':'أندرو','john':'جون','david':'ديفيد','mohanad':'مهند','muhannad':'مهند','seif':'سيف','saif':'سيف','adham':'أدهم','hamza':'حمزة','anas':'أنس','alaa':'علاء','ezz':'عز','naguib':'نجيب','sarah':'سارة','sara':'سارة','mona':'منى','mariam':'مريم','maryam':'مريم','mariem':'مريم','nada':'ندى','noha':'نهى','heba':'هبة','hala':'هالة','hoda':'هدى','huda':'هدى','dina':'دينا','rania':'رانيا','reem':'ريم','rim':'ريم','salma':'سلمى','yasmin':'ياسمين','yasmine':'ياسمين','yasmeen':'ياسمين','aya':'آية','asmaa':'أسماء','asma':'أسماء','amira':'أميرة','amal':'أمل','eman':'إيمان','iman':'إيمان','fatma':'فاطمة','fatima':'فاطمة','ghada':'غادة','hanaa':'هناء','hana':'هناء','laila':'ليلى','layla':'ليلى','leila':'ليلى','mai':'مي','may':'مي','manar':'منار','marwa':'مروة','mayar':'ميار','nermeen':'نرمين','nermin':'نرمين','nesma':'نسمة','nourhan':'نورهان','radwa':'رضوى','rana':'رنا','rasha':'رشا','shaimaa':'شيماء','shymaa':'شيماء','shaima':'شيماء','sherine':'شيرين','shereen':'شيرين','shirin':'شيرين','soha':'سهى','walaa':'ولاء','yara':'يارا','zeinab':'زينب','zainab':'زينب','doaa':'دعاء','duaa':'دعاء','esraa':'إسراء','israa':'إسراء','engy':'إنجي','injy':'إنجي','habiba':'حبيبة','malak':'ملك','hagar':'هاجر','hager':'هاجر','abeer':'عبير','basma':'بسمة','nadia':'نادية','samar':'سمر','sahar':'سحر','samah':'سماح','noura':'نورا','farida':'فريدة','eng':'م.','eng.':'م.','dr':'د.','dr.':'د.','mr':'أ.','mr.':'أ.','mrs':'أ.','mrs.':'أ.','ms':'أ.','ms.':'أ.'};
+const AR_LETTERS = [['sh','ش'],['kh','خ'],['gh','غ'],['th','ث'],['dh','ذ'],['ch','تش'],['ou','و'],['oo','و'],['ee','ي'],['ai','اي'],['ay','اي'],['ei','ي'],['ie','ي'],
+  ['a','ا'],['b','ب'],['c','ك'],['d','د'],['e',''],['f','ف'],['g','ج'],['h','ه'],['i','ي'],['j','ج'],['k','ك'],['l','ل'],['m','م'],['n','ن'],['o','و'],
+  ['p','ب'],['q','ق'],['r','ر'],['s','س'],['t','ت'],['u','و'],['v','ف'],['w','و'],['x','كس'],['y','ي'],['z','ز']];
+function spellArabic(word) {
+  const w = word.toLowerCase();
+  let out = '';
+  for (let i = 0; i < w.length;) {
+    if (i === 0 && 'aeiou'.includes(w[0])) { out += 'ا'; i += (w.slice(0,2) === 'ee' || w.slice(0,2) === 'ou') ? 2 : 1; continue; }
+    if (i === w.length - 2 && w.slice(i) === 'ah') { out += 'ة'; break; }
+    const hit = AR_LETTERS.find(([lat]) => w.startsWith(lat, i));
+    if (hit) { out += hit[1]; i += hit[0].length; } else { out += w[i]; i++; }
+  }
+  return out;
+}
+function arabicName(name) {
+  const n = String(name || '').trim();
+  if (!n || /[\u0600-\u06FF]/.test(n)) return n;          // already Arabic (or empty): keep as typed
+  let allKnown = true;
+  const ar = n.split(/\s+/).map(word => {
+    const known = AR_NAMES[word.toLowerCase()];
+    if (known) return known;
+    if (!/^[A-Za-z][A-Za-z'.-]*$/.test(word)) { allKnown = false; return word; }
+    allKnown = false;
+    return spellArabic(word.replace(/[^A-Za-z]/g, ''));
+  }).join(' ');
+  return allKnown ? ar : ar + ' (' + n + ')';
+}
+
 function arabicTime(t) { return String(t || '').replace(/\bAM\b/i, 'ص').replace(/\bPM\b/i, 'م'); }
 
 function sendWhatsApp(order, title, preOpenedWindow) {
   const waNumber = settings.waNumber || '';
   if (!waNumber) { if (preOpenedWindow) preOpenedWindow.close(); return false; }
-  const lines = [title, '👤 *الاسم:* ' + order.name, '🕐 *الوقت:* ' + arabicTime(order.time), ''];
+  const lines = [title, '👤 *الاسم:* ' + arabicName(order.name), '🕐 *الوقت:* ' + arabicTime(order.time), ''];
   (order.items||[]).forEach((item, i) => {
     lines.push((i+1) + '. ' + item.emoji + ' *' + toArabic(item.name) + '*');
     (item.customizations||[]).forEach(c => lines.push('    • ' + toArabic(c)));
   });
-  lines.push('', '_تم الإرسال عبر REDA Buffet App_ ☕');
+  lines.push('', 'Sent Via REDA_Buffet_App ☕');
   const cleanNumber = waNumber.replace(/[^0-9]/g, '');
   const encoded = encodeURIComponent(lines.join('\n'));
   const url = `https://api.whatsapp.com/send?phone=${cleanNumber}&text=${encoded}`;
