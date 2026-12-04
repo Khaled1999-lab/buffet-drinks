@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Buffet</title>
+<title>REDA Buffet</title>
 
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
@@ -24,128 +24,152 @@
   firebase.initializeApp(firebaseConfig);
   window.ADMIN_PASSWORD  = ADMIN_PASSWORD;
   window.OFFICE_PASSWORD = OFFICE_PASSWORD;
+  // LIVE: data at the database root (the /test copy of this page uses the 'test' path instead).
+  window.db = p => p ? firebase.database().ref(p) : firebase.database().ref();
   window._fbReady = true;
   window.dispatchEvent(new Event('fb-ready'));
 </script>
 
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap');
+
+/* ═════════ REDA BRAND (same values as the REDA Pump Co. website design) ═════════ */
+:root {
+  --brand:        #E92D31;   /* REDA red: buttons, selected chips, accents */
+  --brand-2:      #C81E23;   /* REDA red, darker: hover / pressed          */
+  --brand-accent: #E92D31;   /* REDA red: badges, header line              */
+  --brand-tint:   #FDECEC;   /* light red background                       */
+  --brand-black:  #1A1A1A;   /* REDA black: headings, text                 */
+}
+/* ═════════════════════════════════════════════════════════════════════════════ */
 
 :root {
-  --bg:#F7F5F2; --surface:#FFF; --surface2:#F0EDE8; --border:#E4DFD8;
-  --ink:#1C1917; --ink2:#6B6560; --ink3:#A09990;
-  --accent:#C17A3A; --accent-light:#F5EAD9; --accent-dark:#9E5E22;
-  --green:#3A7A5A; --green-light:#D9F0E5; --red:#B54040; --red-light:#F5DADA;
-  --blue:#3A5A7A; --blue-light:#D9E8F0; --purple:#6A4C8C; --purple-light:#E8DEF0;
-  --radius:16px; --radius-sm:10px;
+  --bg:#F5F5F6; --surface:#FFF; --surface2:#F5F5F6; --border:#E6E6E8;
+  --ink:#1A1A1A; --ink2:#4A4D52; --ink3:#8A8D92;
+  --accent:var(--brand); --accent-light:var(--brand-tint); --accent-dark:var(--brand-2);
+  --green:#1E7A4F; --green-light:#DCF2E6; --red:#C62828; --red-light:#FBE3E3;
+  --blue:#1F5FA8; --blue-light:#E0ECF9; --purple:#5B3E96; --purple-light:#ECE6F7;
+  --radius:14px; --radius-sm:10px;
+  --head:'Barlow Semi Condensed',sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0;}
-body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;max-width:430px;margin:0 auto;}
+body{font-family:'Barlow',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;max-width:480px;margin:0 auto;padding-bottom:84px;-webkit-font-smoothing:antialiased;}
+button{font-family:inherit;}
 
-.nav{position:sticky;top:0;z-index:100;background:var(--surface);border-bottom:1px solid var(--border);padding:10px 14px;}
-.nav-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
-.nav-logo{font-family:'DM Serif Display',serif;font-size:20px;color:var(--accent);user-select:none;cursor:default;}
-.cart-btn{position:relative;border:none;background:var(--accent-light);color:var(--accent);border-radius:20px;padding:7px 14px 7px 12px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;}
-.cart-btn:hover{background:var(--accent);color:#fff;}
-.cart-badge{position:absolute;top:-5px;right:-5px;background:var(--red);color:#fff;font-size:10px;font-weight:700;width:18px;height:18px;border-radius:50%;display:none;align-items:center;justify-content:center;}
+.test-banner{background:#FFD23F;color:#3B2F00;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;text-align:center;padding:5px 10px;}
+
+.nav{position:sticky;top:0;z-index:100;background:#fff;color:var(--ink);padding:12px 16px 14px;border-bottom:3px solid var(--brand-accent);}
+.nav-top{display:flex;align-items:center;justify-content:space-between;}
+.nav-logo{display:flex;align-items:center;gap:10px;user-select:none;cursor:default;}
+.nav-logo img{height:34px;width:auto;display:block;}
+.logo-fallback{display:none;font-family:var(--head);font-weight:700;font-size:24px;letter-spacing:3px;color:var(--brand);font-style:italic;padding:0 2px;line-height:30px;}
+.nav-app{font-size:12px;font-weight:500;color:var(--ink2);border-left:1px solid #D5D6D9;padding-left:10px;line-height:1.2;}
+.nav-app strong{display:block;color:var(--ink);font-family:var(--head);letter-spacing:.08em;text-transform:uppercase;font-size:14px;font-weight:600;}
+.cart-btn{position:relative;border:none;background:var(--brand);color:#fff;border-radius:12px;padding:9px 14px;font-size:15px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;}
+.cart-btn:hover{background:var(--brand-2);}
+.cart-badge{position:absolute;top:-6px;right:-6px;background:var(--brand-black);color:#fff;font-size:11px;font-weight:700;min-width:20px;height:20px;padding:0 5px;border-radius:10px;display:none;align-items:center;justify-content:center;border:2px solid #fff;}
 .cart-badge.show{display:flex;}
 
-.tab-bar{display:flex;gap:2px;}
-.tab-btn{flex:1;border:none;background:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:11px;font-weight:500;color:var(--ink2);padding:7px 2px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:2px;}
-.tab-btn .tab-icon{font-size:17px;}
-.tab-btn.active{background:var(--accent-light);color:var(--accent-dark);font-weight:600;}
+/* bottom tab bar */
+.tab-bar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:150;display:flex;background:var(--surface);border-top:1px solid var(--border);padding:6px 6px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px rgba(26,26,26,.06);}
+.tab-btn{flex:1;border:none;background:none;cursor:pointer;font-size:11px;font-weight:600;color:var(--ink3);padding:7px 2px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:3px;position:relative;}
+.tab-btn .tab-icon{font-size:19px;filter:grayscale(1);opacity:.65;}
+.tab-btn.active{color:var(--brand);}
+.tab-btn.active .tab-icon{filter:none;opacity:1;}
+.tab-btn.active::before{content:'';position:absolute;top:-7px;left:28%;right:28%;height:3px;border-radius:0 0 3px 3px;background:var(--brand-accent);}
 #adminTabBtn{display:none;}
 #staffTabBtn{display:none;}
 
-.screen{display:none;padding:18px;padding-bottom:30px;}.screen.active{display:block;}
-.screen-title{font-family:'DM Serif Display',serif;font-size:26px;margin-bottom:4px;}
-.screen-sub{font-size:13px;color:var(--ink2);margin-bottom:20px;}
+.screen{display:none;padding:20px 16px 30px;}.screen.active{display:block;}
+.screen-title{font-family:var(--head);font-size:32px;font-weight:700;line-height:1.05;color:var(--ink);margin-bottom:2px;}
+.screen-sub{font-size:14px;color:var(--ink2);margin-bottom:20px;}
 .empty-state{text-align:center;padding:50px 20px;color:var(--ink3);font-size:14px;line-height:1.6;}
 .empty-state .icon{font-size:40px;margin-bottom:12px;}
 
-.drink-card{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);margin-bottom:12px;overflow:hidden;}
+.drink-card{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);margin-bottom:10px;overflow:hidden;box-shadow:0 1px 2px rgba(26,26,26,.04);transition:box-shadow .2s;}
+.drink-card:has(.drink-options.open){box-shadow:0 6px 20px rgba(26,26,26,.10);border-color:var(--brand-tint);}
 .drink-card-header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;cursor:pointer;}
-.drink-card-left{display:flex;align-items:center;gap:12px;}
-.drink-emoji{font-size:26px;width:44px;height:44px;background:var(--accent-light);border-radius:12px;display:flex;align-items:center;justify-content:center;}
+.drink-card-left{display:flex;align-items:center;gap:14px;}
+.drink-emoji{font-size:26px;width:48px;height:48px;background:var(--brand-tint);border-radius:12px;display:flex;align-items:center;justify-content:center;}
 .hk-emoji-box{background:var(--blue-light) !important;}
-.drink-name{font-size:16px;font-weight:600;}
-.drink-desc{font-size:12px;color:var(--ink2);margin-top:2px;}
-.drink-expand{color:var(--ink3);font-size:18px;transition:transform .2s;}
+.drink-name{font-size:17px;font-weight:600;}
+.drink-desc{font-size:13px;color:var(--ink2);margin-top:1px;}
+.drink-expand{color:var(--brand);font-size:18px;width:30px;height:30px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;transition:transform .2s;}
 .drink-expand.open{transform:rotate(180deg);}
-.drink-options{display:none;padding:0 16px 16px;border-top:1px solid var(--border);}
+.drink-options{display:none;padding:0 16px 16px;border-top:1px solid var(--border);background:#FAFBFD;}
 .drink-options.open{display:block;}
 .drink-options-inner{padding-top:14px;display:flex;flex-direction:column;gap:14px;}
 
-.option-row{display:flex;flex-direction:column;gap:6px;}
-.option-label{font-size:12px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.5px;}
+.option-row{display:flex;flex-direction:column;gap:7px;}
+.option-label{font-size:11px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.8px;}
 .stepper{display:flex;align-items:center;gap:10px;}
-.stepper-btn{width:32px;height:32px;border-radius:50%;border:1.5px solid var(--border);background:var(--surface2);cursor:pointer;font-size:18px;color:var(--ink);display:flex;align-items:center;justify-content:center;}
-.stepper-btn:hover{border-color:var(--accent);color:var(--accent);}
-.stepper-val{font-size:15px;font-weight:600;min-width:28px;text-align:center;}
-.stepper-unit{font-size:12px;color:var(--ink3);}
+.stepper-btn{width:34px;height:34px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface);cursor:pointer;font-size:18px;color:var(--brand);display:flex;align-items:center;justify-content:center;}
+.stepper-btn:hover{border-color:var(--brand);}
+.stepper-val{font-size:16px;font-weight:700;min-width:30px;text-align:center;}
+.stepper-unit{font-size:13px;color:var(--ink3);}
 .option-chips{display:flex;flex-wrap:wrap;gap:6px;}
-.chip{padding:5px 12px;border-radius:20px;font-size:13px;border:1.5px solid var(--border);background:var(--surface2);cursor:pointer;color:var(--ink);}
-.chip.selected{border-color:var(--accent);background:var(--accent-light);color:var(--accent-dark);font-weight:600;}
-.option-notes input{width:100%;padding:9px 12px;border-radius:var(--radius-sm);border:1.5px solid var(--border);font-size:14px;background:var(--surface2);color:var(--ink);outline:none;}
-.option-notes input:focus{border-color:var(--accent);}
-.add-to-order-btn{margin-top:6px;width:100%;padding:12px;background:var(--accent);color:#fff;border:none;border-radius:var(--radius-sm);font-size:15px;font-weight:600;cursor:pointer;}
-.add-to-order-btn:hover{background:var(--accent-dark);}
+.chip{padding:6px 13px;border-radius:9px;font-size:13px;font-weight:500;border:1.5px solid var(--border);background:var(--surface);cursor:pointer;color:var(--ink);}
+.chip.selected{border-color:var(--brand);background:var(--brand);color:#fff;font-weight:600;}
+.option-notes input{width:100%;padding:10px 12px;border-radius:var(--radius-sm);border:1.5px solid var(--border);font-size:14px;background:var(--surface);color:var(--ink);outline:none;font-family:inherit;}
+.option-notes input:focus{border-color:var(--brand);}
+.add-to-order-btn,.submit-order-btn,.save-drink-btn,.modal-save-btn{background:var(--brand);color:#fff;border:none;border-radius:var(--radius-sm);font-weight:600;cursor:pointer;letter-spacing:.2px;}
+.add-to-order-btn{margin-top:4px;width:100%;padding:13px;font-size:15px;}
+.add-to-order-btn:hover,.submit-order-btn:hover,.save-drink-btn:hover,.modal-save-btn:hover{background:var(--brand-2);}
 
 .name-input-wrap{margin-bottom:18px;}
-.name-input-wrap label{font-size:12px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:6px;}
-.name-input-wrap input{width:100%;padding:11px 14px;border-radius:var(--radius-sm);border:1.5px solid var(--border);font-size:15px;background:var(--surface);color:var(--ink);outline:none;}
-.name-input-wrap input:focus{border-color:var(--accent);}
-.order-item{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);padding:14px 16px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:flex-start;}
+.name-input-wrap label{font-size:11px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.8px;display:block;margin-bottom:6px;}
+.name-input-wrap input{width:100%;padding:12px 14px;border-radius:var(--radius-sm);border:1.5px solid var(--border);font-size:15px;background:var(--surface);color:var(--ink);outline:none;font-family:inherit;}
+.name-input-wrap input:focus{border-color:var(--brand);}
+.order-item{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);border-left:4px solid var(--brand);padding:14px 16px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:flex-start;}
 .order-item-name{font-size:15px;font-weight:600;}
-.order-item-details{font-size:12px;color:var(--ink2);margin-top:4px;line-height:1.5;}
-.remove-btn{background:var(--red-light);border:none;color:var(--red);border-radius:8px;width:30px;height:30px;cursor:pointer;font-size:16px;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
-.submit-order-btn{width:100%;padding:14px;background:var(--accent);color:#fff;border:none;border-radius:var(--radius-sm);font-size:16px;font-weight:600;cursor:pointer;margin-top:10px;}
-.submit-order-btn:hover{background:var(--accent-dark);}
-.submit-order-btn:disabled{background:var(--ink3);cursor:not-allowed;}
+.order-item-details{font-size:13px;color:var(--ink2);margin-top:4px;line-height:1.5;}
+.remove-btn{background:var(--red-light);border:none;color:var(--red);border-radius:8px;width:30px;height:30px;cursor:pointer;font-size:15px;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+.submit-order-btn{width:100%;padding:15px;font-size:16px;margin-top:10px;background:var(--brand-accent);}
+.submit-order-btn:hover{background:var(--brand-accent);filter:brightness(.92);}
+.submit-order-btn:disabled{background:var(--ink3);cursor:not-allowed;filter:none;}
 
 .queue-item{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);padding:14px 16px;margin-bottom:10px;}
 .queue-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;gap:8px;}
-.queue-name{font-size:15px;font-weight:600;}
-.queue-time{font-size:12px;color:var(--ink3);white-space:nowrap;}
-.queue-drinks{font-size:13px;color:var(--ink2);line-height:1.6;}
+.queue-name{font-size:16px;font-weight:600;}
+.queue-time{font-size:12px;color:var(--ink3);white-space:nowrap;font-weight:500;}
+.queue-drinks{font-size:14px;color:var(--ink2);line-height:1.6;}
 .queue-footer{display:flex;justify-content:space-between;align-items:center;margin-top:10px;flex-wrap:wrap;gap:6px;}
-.status-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600;}
-.status-badge.pending{background:#FEF3C7;color:#92400E;}
+.status-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:7px;font-size:12px;font-weight:700;}
+.status-badge.pending{background:#FFF3CD;color:#8A5A00;}
 .status-badge.processing{background:var(--blue-light);color:var(--blue);}
 .status-badge.delayed{background:var(--purple-light);color:var(--purple);}
 .status-badge.ready{background:var(--green-light);color:var(--green);}
 .status-badge.done{background:var(--surface2);color:var(--ink3);}
-.queue-remove-btn{background:var(--red-light);border:none;color:var(--red);font-size:12px;cursor:pointer;padding:5px 10px;border-radius:8px;font-family:'DM Sans',sans-serif;}
+.queue-remove-btn{background:var(--red-light);border:none;color:var(--red);font-size:12px;font-weight:600;cursor:pointer;padding:6px 10px;border-radius:8px;}
 
 .admin-section{margin-bottom:24px;}
-.admin-section-title{font-size:12px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;}
+.admin-section-title{font-size:11px;font-weight:700;color:var(--brand-2);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;display:flex;align-items:center;gap:6px;}
 .add-drink-form{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);padding:16px;margin-bottom:16px;}
 .form-row{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;}
-.form-row label{font-size:12px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.5px;}
-.form-row input,.form-row select{width:100%;padding:9px 12px;border-radius:var(--radius-sm);border:1.5px solid var(--border);font-size:14px;background:var(--surface2);color:var(--ink);outline:none;}
-.form-row input:focus,.form-row select:focus{border-color:var(--accent);}
+.form-row label{font-size:11px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.8px;}
+.form-row input,.form-row select{width:100%;padding:10px 12px;border-radius:var(--radius-sm);border:1.5px solid var(--border);font-size:14px;background:var(--surface);color:var(--ink);outline:none;font-family:inherit;}
+.form-row input:focus,.form-row select:focus{border-color:var(--brand);}
 .customization-builder{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;}
 .custom-option-row{display:flex;gap:8px;align-items:center;background:var(--surface2);border-radius:var(--radius-sm);padding:8px 10px;}
-.custom-option-row input{flex:1;padding:6px 8px;font-size:13px;background:var(--surface);}
-.custom-option-row select{width:90px;padding:6px 8px;font-size:13px;background:var(--surface);}
+.custom-option-row input{flex:1;padding:7px 8px;font-size:13px;background:var(--surface);border:1px solid var(--border);border-radius:7px;font-family:inherit;}
+.custom-option-row select{width:90px;padding:7px 8px;font-size:13px;background:var(--surface);border:1px solid var(--border);border-radius:7px;font-family:inherit;}
 .remove-custom-btn{background:var(--red-light);border:none;color:var(--red);border-radius:6px;width:26px;height:26px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:14px;}
-.add-custom-btn{border:1.5px dashed var(--border);background:none;border-radius:var(--radius-sm);padding:8px;font-size:13px;color:var(--ink2);cursor:pointer;width:100%;}
-.add-custom-btn:hover{border-color:var(--accent);color:var(--accent);}
-.save-drink-btn{width:100%;padding:11px;background:var(--accent);color:#fff;border:none;border-radius:var(--radius-sm);font-size:15px;font-weight:600;cursor:pointer;}
-.save-drink-btn:hover{background:var(--accent-dark);}
+.add-custom-btn{border:1.5px dashed var(--border);background:none;border-radius:var(--radius-sm);padding:9px;font-size:13px;color:var(--ink2);cursor:pointer;width:100%;}
+.add-custom-btn:hover{border-color:var(--brand);color:var(--brand);}
+.save-drink-btn{width:100%;padding:12px;font-size:15px;}
 .admin-drink-item{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);padding:12px 16px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;}
 .admin-drink-left{display:flex;align-items:center;gap:10px;}
 .admin-drink-name{font-size:15px;font-weight:600;}
 .admin-drink-opts{font-size:12px;color:var(--ink3);}
-.delete-btn{background:var(--red-light);border:none;color:var(--red);border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;}
+.delete-btn{background:var(--red-light);border:none;color:var(--red);border-radius:8px;width:34px;height:34px;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;}
 
 .queue-mgmt-item{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);padding:14px 16px;margin-bottom:10px;}
 .queue-mgmt-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;gap:8px;}
-.queue-mgmt-name{font-size:15px;font-weight:600;}
-.queue-mgmt-drinks{font-size:13px;color:var(--ink2);line-height:1.6;margin-bottom:10px;}
+.queue-mgmt-name{font-size:16px;font-weight:600;}
+.queue-mgmt-drinks{font-size:14px;color:var(--ink2);line-height:1.6;margin-bottom:10px;}
 .queue-mgmt-controls{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
-.queue-status-select{padding:5px 8px;border-radius:8px;border:1.5px solid var(--border);font-size:12px;font-weight:600;background:var(--surface2);cursor:pointer;outline:none;}
-.mini-btn{padding:5px 10px;border-radius:8px;border:none;font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;}
+.queue-status-select{padding:6px 8px;border-radius:8px;border:1.5px solid var(--border);font-size:12px;font-weight:600;background:var(--surface);cursor:pointer;outline:none;font-family:inherit;}
+.mini-btn{padding:6px 10px;border-radius:8px;border:none;font-size:12px;font-weight:600;cursor:pointer;}
 .mini-btn.delay{background:var(--purple-light);color:var(--purple);}
 .delay-countdown{font-size:12px;color:var(--purple);font-weight:600;}
 
@@ -155,40 +179,41 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--ink);min-
 .dnd-inactive .dnd-title{color:var(--ink2);}
 .dnd-row{display:flex;gap:8px;align-items:center;}
 .dnd-row input{width:70px;padding:8px;border-radius:8px;border:1.5px solid var(--border);text-align:center;font-size:14px;}
-.dnd-btn{padding:9px 16px;background:var(--purple);color:#fff;border:none;border-radius:var(--radius-sm);font-size:13px;font-weight:600;cursor:pointer;}
-.dnd-cancel-btn{padding:9px 16px;background:var(--surface);color:var(--purple);border:1.5px solid var(--purple);border-radius:var(--radius-sm);font-size:13px;font-weight:600;cursor:pointer;}
+.dnd-btn{padding:10px 16px;background:var(--purple);color:#fff;border:none;border-radius:var(--radius-sm);font-size:13px;font-weight:600;cursor:pointer;}
+.dnd-cancel-btn{padding:10px 16px;background:var(--surface);color:var(--purple);border:1.5px solid var(--purple);border-radius:var(--radius-sm);font-size:13px;font-weight:600;cursor:pointer;}
 .dnd-countdown{font-size:13px;color:var(--purple);font-weight:600;margin-bottom:10px;}
 
-.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:30px;font-size:14px;font-weight:500;transition:transform .3s;z-index:999;white-space:nowrap;}
+.toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%) translateY(160px);background:var(--brand-black);color:#fff;padding:12px 20px;border-radius:12px;font-size:14px;font-weight:500;transition:transform .3s;z-index:999;white-space:nowrap;box-shadow:0 8px 24px rgba(26,26,26,.25);}
 .toast.show{transform:translateX(-50%) translateY(0);}
 
-.success-overlay{display:none;position:fixed;inset:0;background:rgba(247,245,242,.96);z-index:200;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px;}
+.success-overlay{display:none;position:fixed;inset:0;background:rgba(243,245,248,.97);z-index:200;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px;}
 .success-overlay.show{display:flex;}
 .success-icon{font-size:64px;margin-bottom:16px;}
-.success-title{font-family:'DM Serif Display',serif;font-size:28px;margin-bottom:8px;}
+.success-title{font-family:var(--head);font-size:32px;font-weight:700;color:var(--ink);margin-bottom:8px;}
 .success-sub{font-size:15px;color:var(--ink2);margin-bottom:24px;line-height:1.6;}
-.success-close-btn{padding:12px 32px;background:var(--accent);color:#fff;border:none;border-radius:30px;font-size:16px;font-weight:600;cursor:pointer;}
+.success-close-btn{padding:13px 32px;background:var(--brand);color:#fff;border:none;border-radius:12px;font-size:16px;font-weight:600;cursor:pointer;}
 
 .divider{height:1px;background:var(--border);margin:16px 0;}
 
-.modal-backdrop{display:none;position:fixed;inset:0;background:rgba(28,25,23,.45);z-index:300;align-items:flex-end;justify-content:center;}
+.modal-backdrop{display:none;position:fixed;inset:0;background:rgba(26,26,26,.5);z-index:300;align-items:flex-end;justify-content:center;}
 .modal-backdrop.show{display:flex;}
-.modal{background:var(--surface);border-radius:24px 24px 0 0;width:100%;max-width:430px;max-height:90vh;overflow-y:auto;padding:20px 18px 36px;}
+.modal{background:var(--surface);border-radius:20px 20px 0 0;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;padding:20px 18px 36px;}
 .modal-handle{width:40px;height:4px;background:var(--border);border-radius:4px;margin:0 auto 18px;}
-.modal-title{font-family:'DM Serif Display',serif;font-size:22px;margin-bottom:16px;}
+.modal-title{font-family:var(--head);font-size:24px;font-weight:700;color:var(--ink);margin-bottom:16px;}
 .modal-actions{display:flex;gap:10px;margin-top:14px;}
-.modal-save-btn{flex:1;padding:12px;background:var(--accent);color:#fff;border:none;border-radius:var(--radius-sm);font-size:15px;font-weight:600;cursor:pointer;}
+.modal-save-btn{flex:1;padding:12px;font-size:15px;}
 .modal-cancel-btn{padding:12px 18px;background:var(--surface2);color:var(--ink2);border:none;border-radius:var(--radius-sm);font-size:15px;font-weight:500;cursor:pointer;}
 
 .pw-gate{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60vh;padding:40px 24px;text-align:center;}
-.pw-gate h2{font-family:'DM Serif Display',serif;font-size:26px;margin-bottom:8px;}
+.pw-gate h2{font-family:var(--head);font-size:28px;font-weight:700;color:var(--ink);margin-bottom:8px;}
 .pw-gate p{font-size:14px;color:var(--ink2);margin-bottom:24px;}
 .pw-input{width:100%;max-width:260px;padding:12px 16px;border-radius:var(--radius-sm);border:1.5px solid var(--border);font-size:16px;background:var(--surface);color:var(--ink);outline:none;text-align:center;letter-spacing:3px;margin-bottom:12px;}
-.pw-btn{padding:12px 32px;background:var(--accent);color:#fff;border:none;border-radius:30px;font-size:15px;font-weight:600;cursor:pointer;}
+.pw-input:focus{border-color:var(--brand);}
+.pw-btn{padding:12px 32px;background:var(--brand);color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;}
 .pw-error{font-size:13px;color:var(--red);margin-top:8px;min-height:18px;}
 
-.loading-bar{height:3px;background:var(--accent-light);position:fixed;top:0;left:0;right:0;z-index:999;display:none;}
-.loading-bar::after{content:'';display:block;height:100%;width:40%;background:var(--accent);animation:loading 1s ease-in-out infinite;}
+.loading-bar{height:3px;background:var(--brand-tint);position:fixed;top:0;left:0;right:0;z-index:999;display:none;}
+.loading-bar::after{content:'';display:block;height:100%;width:40%;background:var(--brand-accent);animation:loading 1s ease-in-out infinite;}
 @keyframes loading{0%{transform:translateX(-100%)}100%{transform:translateX(350%)}}
 </style>
 </head>
@@ -198,7 +223,11 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--ink);min-
 
 <nav class="nav">
   <div class="nav-top">
-    <span class="nav-logo" onclick="handleLogoTap()">☕ Buffet</span>
+    <div class="nav-logo" onclick="handleLogoTap()">
+      <img src="reda-logo.png" alt="REDA" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+      <span class="logo-fallback">REDA</span>
+      <span class="nav-app"><strong>Buffet</strong>Drinks &amp; services</span>
+    </div>
     <button class="cart-btn" onclick="showScreen('order')">
       🛒 <span id="cartCount">0</span>
       <span class="cart-badge" id="cartBadge"></span>
@@ -383,7 +412,7 @@ let currentScreen = 'menu';
 function onFbReady(fn) { if (window._fbReady) fn(); else window.addEventListener('fb-ready', fn, { once: true }); }
 
 onFbReady(() => {
-  firebase.database().ref('drinks').on('value', snap => {
+  db('drinks').on('value', snap => {
     drinks = snap.val() || {};
     if (!Object.keys(drinks).length) seedDefaultDrinks();
     else {
@@ -392,14 +421,14 @@ onFbReady(() => {
     }
   });
 
-  firebase.database().ref('orders').on('value', snap => {
+  db('orders').on('value', snap => {
     orders = snap.val() || {};
     if (currentScreen === 'myrequests') renderMyRequests();
     if (officeUnlocked) renderQueueManagement('officeQueueList');
     if (adminUnlocked) renderQueueManagement('adminQueueList');
   });
 
-  firebase.database().ref('settings').on('value', snap => {
+  db('settings').on('value', snap => {
     settings = snap.val() || {};
     const el = document.getElementById('waNumber');
     if (el) el.value = settings.waNumber || '';
@@ -422,7 +451,7 @@ function seedDefaultDrinks() {
     { name:'Green Tea', emoji:'🍃', desc:'Light & healthy green tea', options:[sugar, bag] },
     { name:'Cinnamon',  emoji:'🟤', desc:'Warm cinnamon drink',       options:[sugar] },
   ];
-  onFbReady(() => defaults.forEach(d => firebase.database().ref('drinks').push(d)));
+  onFbReady(() => defaults.forEach(d => db('drinks').push(d)));
 }
 
 let cinnamonChecked = false;
@@ -432,7 +461,7 @@ function ensureCinnamonExists() {
   const exists = Object.values(drinks).some(d => (d.name||'').trim().toLowerCase() === 'cinnamon');
   if (!exists) {
     const sugar = { label:'Sugar', type:'stepper', unit:'spoon(s)' };
-    firebase.database().ref('drinks').push({ name:'Cinnamon', emoji:'🟤', desc:'Warm cinnamon drink', options:[sugar] });
+    db('drinks').push({ name:'Cinnamon', emoji:'🟤', desc:'Warm cinnamon drink', options:[sugar] });
   }
 }
 
@@ -680,7 +709,7 @@ function submitOrder() {
     ts: Date.now()
   };
   setLoading(true);
-  const newRef = firebase.database().ref('orders').push(order);
+  const newRef = db('orders').push(order);
   const newKey = newRef.key;
   newRef.then(() => {
     setLoading(false);
@@ -689,8 +718,8 @@ function submitOrder() {
     localStorage.setItem('myOrderKeys', JSON.stringify(keys));
 
     const title = cart.some(i=>i.category==='housekeeping') && cart.some(i=>i.category==='drink')
-      ? '🧾 New Request (Drinks + Housekeeping)'
-      : cart.some(i=>i.category==='housekeeping') ? '🧹 Housekeeping Request' : '🧾 New Drink Order';
+      ? '🧾 طلب جديد (مشروبات + خدمات نظافة)'
+      : cart.some(i=>i.category==='housekeeping') ? '🧹 طلب خدمة نظافة' : '🧾 طلب مشروب جديد';
     const sent = sendWhatsApp(order, title, waWindow);
     cart=[]; updateCartBadge();
     document.getElementById('successTitle').textContent = 'Request Sent!';
@@ -701,15 +730,68 @@ function submitOrder() {
   }).catch(()=>{ setLoading(false); if (waWindow) waWindow.close(); showToast('Error. Try again.'); });
 }
 
+// ── ARABIC WHATSAPP MESSAGE ──
+// Known English words from the menu are translated for the WhatsApp message only.
+// Anything not in this list (e.g. a new drink added by admin) is sent as typed.
+const AR_TERMS = {
+  'Green Tea':'شاي أخضر', 'Nescafé':'نسكافيه', 'Nescafe':'نسكافيه', 'Coffee':'قهوة', 'Tea':'شاي',
+  'Ginger':'جنزبيل', 'Mint':'نعناع', 'Cinnamon':'قرفة', 'Tissues':'مناديل', 'Clean Office':'تنظيف المكتب',
+  'Sugar':'سكر', 'Milk':'حليب', 'Strength':'التركيز', 'Note':'ملاحظة', 'spoon(s)':'معلقة',
+  'No Milk':'بدون حليب', 'Quarter':'ربع', 'Half':'نص', 'Full':'كامل',
+  'Single Bag':'كيس واحد', 'Double Bag':'كيسين'
+};
+const AR_KEYS = Object.keys(AR_TERMS).sort((a,b) => b.length - a.length);
+function toArabic(text) {
+  let out = String(text || '');
+  if (out.startsWith('Note: ')) return 'ملاحظة: ' + out.slice(6);   // keep the person's own note as written
+  AR_KEYS.forEach(k => {
+    const esc = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    out = out.replace(new RegExp('(^|[^A-Za-z])' + esc + '(?![A-Za-z])', 'g'), (m, pre) => pre + AR_TERMS[k]);
+  });
+  return out;
+}
+// Person's name → Arabic: common names from this list, otherwise an approximate
+// letter-by-letter spelling with the original kept in brackets so staff can still tell who it is.
+const AR_NAMES = {'ahmed':'أحمد','ahmad':'أحمد','mohamed':'محمد','mohammed':'محمد','muhammad':'محمد','mohammad':'محمد','mohamad':'محمد','mohmed':'محمد','muhamed':'محمد','mahmoud':'محمود','mahmud':'محمود','mostafa':'مصطفى','mustafa':'مصطفى','moustafa':'مصطفى','mostafah':'مصطفى','khaled':'خالد','khalid':'خالد','ali':'علي','aly':'علي','omar':'عمر','umar':'عمر','amr':'عمرو','amro':'عمرو','hassan':'حسن','hasan':'حسن','hussein':'حسين','hussien':'حسين','husein':'حسين','hosein':'حسين','hussain':'حسين','hossam':'حسام','husam':'حسام','ibrahim':'إبراهيم','ebrahim':'إبراهيم','ismail':'إسماعيل','esmail':'إسماعيل','youssef':'يوسف','yousef':'يوسف','yousif':'يوسف','yusuf':'يوسف','yousseff':'يوسف','yasser':'ياسر','yaser':'ياسر','yassin':'ياسين','yasin':'ياسين','yaseen':'ياسين','tarek':'طارق','tarik':'طارق','tareq':'طارق','tamer':'تامر','sherif':'شريف','shereef':'شريف','sameh':'سامح','samir':'سمير','sameer':'سمير','sami':'سامي','samy':'سامي','karim':'كريم','kareem':'كريم','walid':'وليد','waleed':'وليد','wael':'وائل','hany':'هاني','hani':'هاني','hesham':'هشام','hisham':'هشام','hazem':'حازم','hamdy':'حمدي','hamdi':'حمدي','hamed':'حامد','hamid':'حامد','islam':'إسلام','eslam':'إسلام','essam':'عصام','esam':'عصام','issam':'عصام','emad':'عماد','imad':'عماد','ehab':'إيهاب','ihab':'إيهاب','ayman':'أيمن','adel':'عادل','ashraf':'أشرف','osama':'أسامة','usama':'أسامة','magdy':'مجدي','magdi':'مجدي','medhat':'مدحت','nabil':'نبيل','nabeel':'نبيل','nader':'نادر','nasser':'ناصر','naser':'ناصر','ramy':'رامي','rami':'رامي','reda':'رضا','rida':'رضا','saad':'سعد','saeed':'سعيد','sayed':'سيد','sayyed':'سيد','salah':'صلاح','fady':'فادي','fadi':'فادي','fathy':'فتحي','fathi':'فتحي','gamal':'جمال','jamal':'جمال','abdallah':'عبدالله','abdullah':'عبدالله','abdalla':'عبدالله','abdelrahman':'عبدالرحمن','abdulrahman':'عبدالرحمن','abdalrahman':'عبدالرحمن','abdo':'عبدالرحمن','abdellatif':'عبداللطيف','abdullatif':'عبداللطيف','abdelatif':'عبداللطيف','abdelaziz':'عبدالعزيز','abdulaziz':'عبدالعزيز','abdelhamid':'عبدالحميد','abdulhamid':'عبدالحميد','bassem':'باسم','basem':'باسم','belal':'بلال','bilal':'بلال','diaa':'ضياء','fares':'فارس','hatem':'حاتم','haytham':'هيثم','haitham':'هيثم','kamal':'كمال','lotfy':'لطفي','lotfi':'لطفي','maher':'ماهر','marwan':'مروان','mazen':'مازن','mina':'مينا','mohsen':'محسن','moataz':'معتز','motaz':'معتز','mounir':'منير','munir':'منير','nour':'نور','noor':'نور','ragab':'رجب','ramadan':'رمضان','shady':'شادي','shadi':'شادي','tawfik':'توفيق','tawfeek':'توفيق','yehia':'يحيى','yahia':'يحيى','yahya':'يحيى','zakaria':'زكريا','zakariya':'زكريا','ziad':'زياد','zeyad':'زياد','michael':'مايكل','mikhail':'مايكل','mark':'مارك','peter':'بيتر','george':'جورج','gerges':'جرجس','girgis':'جرجس','bishoy':'بيشوي','kirollos':'كيرلس','kerolos':'كيرلس','andrew':'أندرو','john':'جون','david':'ديفيد','mohanad':'مهند','muhannad':'مهند','seif':'سيف','saif':'سيف','adham':'أدهم','hamza':'حمزة','anas':'أنس','alaa':'علاء','ezz':'عز','naguib':'نجيب','sarah':'سارة','sara':'سارة','mona':'منى','mariam':'مريم','maryam':'مريم','mariem':'مريم','nada':'ندى','noha':'نهى','heba':'هبة','hala':'هالة','hoda':'هدى','huda':'هدى','dina':'دينا','rania':'رانيا','reem':'ريم','rim':'ريم','salma':'سلمى','yasmin':'ياسمين','yasmine':'ياسمين','yasmeen':'ياسمين','aya':'آية','asmaa':'أسماء','asma':'أسماء','amira':'أميرة','amal':'أمل','eman':'إيمان','iman':'إيمان','fatma':'فاطمة','fatima':'فاطمة','ghada':'غادة','hanaa':'هناء','hana':'هناء','laila':'ليلى','layla':'ليلى','leila':'ليلى','mai':'مي','may':'مي','manar':'منار','marwa':'مروة','mayar':'ميار','nermeen':'نرمين','nermin':'نرمين','nesma':'نسمة','nourhan':'نورهان','radwa':'رضوى','rana':'رنا','rasha':'رشا','shaimaa':'شيماء','shymaa':'شيماء','shaima':'شيماء','sherine':'شيرين','shereen':'شيرين','shirin':'شيرين','soha':'سهى','walaa':'ولاء','yara':'يارا','zeinab':'زينب','zainab':'زينب','doaa':'دعاء','duaa':'دعاء','esraa':'إسراء','israa':'إسراء','engy':'إنجي','injy':'إنجي','habiba':'حبيبة','malak':'ملك','hagar':'هاجر','hager':'هاجر','abeer':'عبير','basma':'بسمة','nadia':'نادية','samar':'سمر','sahar':'سحر','samah':'سماح','noura':'نورا','farida':'فريدة','eng':'م.','eng.':'م.','dr':'د.','dr.':'د.','mr':'أ.','mr.':'أ.','mrs':'أ.','mrs.':'أ.','ms':'أ.','ms.':'أ.'};
+const AR_LETTERS = [['sh','ش'],['kh','خ'],['gh','غ'],['th','ث'],['dh','ذ'],['ch','تش'],['ou','و'],['oo','و'],['ee','ي'],['ai','اي'],['ay','اي'],['ei','ي'],['ie','ي'],
+  ['a','ا'],['b','ب'],['c','ك'],['d','د'],['e',''],['f','ف'],['g','ج'],['h','ه'],['i','ي'],['j','ج'],['k','ك'],['l','ل'],['m','م'],['n','ن'],['o','و'],
+  ['p','ب'],['q','ق'],['r','ر'],['s','س'],['t','ت'],['u','و'],['v','ف'],['w','و'],['x','كس'],['y','ي'],['z','ز']];
+function spellArabic(word) {
+  const w = word.toLowerCase();
+  let out = '';
+  for (let i = 0; i < w.length;) {
+    if (i === 0 && 'aeiou'.includes(w[0])) { out += 'ا'; i += (w.slice(0,2) === 'ee' || w.slice(0,2) === 'ou') ? 2 : 1; continue; }
+    if (i === w.length - 2 && w.slice(i) === 'ah') { out += 'ة'; break; }
+    const hit = AR_LETTERS.find(([lat]) => w.startsWith(lat, i));
+    if (hit) { out += hit[1]; i += hit[0].length; } else { out += w[i]; i++; }
+  }
+  return out;
+}
+function arabicName(name) {
+  const n = String(name || '').trim();
+  if (!n || /[\u0600-\u06FF]/.test(n)) return n;          // already Arabic (or empty): keep as typed
+  let allKnown = true;
+  const ar = n.split(/\s+/).map(word => {
+    const known = AR_NAMES[word.toLowerCase()];
+    if (known) return known;
+    if (!/^[A-Za-z][A-Za-z'.-]*$/.test(word)) { allKnown = false; return word; }
+    allKnown = false;
+    return spellArabic(word.replace(/[^A-Za-z]/g, ''));
+  }).join(' ');
+  return allKnown ? ar : ar + ' (' + n + ')';
+}
+
+function arabicTime(t) { return String(t || '').replace(/\bAM\b/i, 'ص').replace(/\bPM\b/i, 'م'); }
+
 function sendWhatsApp(order, title, preOpenedWindow) {
   const waNumber = settings.waNumber || '';
   if (!waNumber) { if (preOpenedWindow) preOpenedWindow.close(); return false; }
-  const lines = [title, '👤 *Name:* ' + order.name, '🕐 *Time:* ' + order.time, ''];
+  const lines = [title, '👤 *الاسم:* ' + arabicName(order.name), '🕐 *الوقت:* ' + arabicTime(order.time), ''];
   (order.items||[]).forEach((item, i) => {
-    lines.push((i+1) + '. ' + item.emoji + ' *' + item.name + '*');
-    (item.customizations||[]).forEach(c => lines.push('    • ' + c));
+    lines.push((i+1) + '. ' + item.emoji + ' *' + toArabic(item.name) + '*');
+    (item.customizations||[]).forEach(c => lines.push('    • ' + toArabic(c)));
   });
-  lines.push('', '_Sent via Buffet App_ ☕');
+  lines.push('', 'Sent Via REDA_Buffet_App ☕');
   const cleanNumber = waNumber.replace(/[^0-9]/g, '');
   const encoded = encodeURIComponent(lines.join('\n'));
   const url = `https://api.whatsapp.com/send?phone=${cleanNumber}&text=${encoded}`;
@@ -766,7 +848,7 @@ function requesterStatusLabel(o, dndActive) {
 
 function cancelMyRequest(key) {
   if (!confirm('Cancel this request?')) return;
-  firebase.database().ref('orders/' + key).remove().then(() => {
+  db('orders/' + key).remove().then(() => {
     let keys = JSON.parse(localStorage.getItem('myOrderKeys') || '[]');
     keys = keys.filter(k => k !== key);
     localStorage.setItem('myOrderKeys', JSON.stringify(keys));
@@ -817,7 +899,7 @@ function setOrderStatus(key, status) {
   const updates = { status };
   if (status !== 'delayed') updates.delayUntil = null;
   if (status === 'done') updates.doneAt = Date.now();
-  firebase.database().ref('orders/' + key).update(updates).then(() => showToast('Status updated!'));
+  db('orders/' + key).update(updates).then(() => showToast('Status updated!'));
 }
 
 // Delay quota: max 3 uses per day, day boundary resets at 12:00 PM (noon)
@@ -840,13 +922,13 @@ function delayOrder(key) {
     return;
   }
   const newCount = usage.count + 1;
-  firebase.database().ref('settings/delayUsage').set({ count: newCount, periodStart: usage.periodStart });
-  firebase.database().ref('orders/' + key).update({ status:'delayed', delayUntil: Date.now() + 15*60000 })
+  db('settings/delayUsage').set({ count: newCount, periodStart: usage.periodStart });
+  db('orders/' + key).update({ status:'delayed', delayUntil: Date.now() + 15*60000 })
     .then(() => showToast(`Delayed 15 minutes. (${newCount}/3 used today)`));
 }
 function removeOrder(key) {
   if (!confirm('Remove this request from the queue?')) return;
-  firebase.database().ref('orders/' + key).remove();
+  db('orders/' + key).remove();
 }
 
 // ── AUTO 20-MIN TARGET TIMER (shown to both staff & requester) ──
@@ -875,7 +957,7 @@ function archiveOldOrders() {
     updates['archivedOrders/' + key] = { ...o, archivedAt: now };
     updates['orders/' + key] = null;
   });
-  firebase.database().ref().update(updates).then(() => {
+  db().update(updates).then(() => {
     showToast(`Archived ${toArchive.length} completed order(s).`);
   });
 }
@@ -883,7 +965,7 @@ function archiveOldOrders() {
 // ── KPI REPORT ──
 function generateKPIReport() {
   setLoading(true);
-  firebase.database().ref('archivedOrders').once('value').then(archSnap => {
+  db('archivedOrders').once('value').then(archSnap => {
     const archived = archSnap.val() || {};
     const allOrders = { ...archived, ...orders };
 
@@ -980,11 +1062,11 @@ function renderDND(containerId) {
   }
 }
 function activateDND() {
-  firebase.database().ref('settings/dndUntil').set(Date.now() + 60*60000)
+  db('settings/dndUntil').set(Date.now() + 60*60000)
     .then(() => showToast('DND activated for 1 hour.'));
 }
 function cancelDND() {
-  firebase.database().ref('settings/dndUntil').set(null).then(() => showToast('DND cancelled.'));
+  db('settings/dndUntil').set(null).then(() => showToast('DND cancelled.'));
 }
 
 // ── ADMIN: DRINK MANAGEMENT ──
@@ -1031,7 +1113,7 @@ function saveDrink() {
     if (opt.type==='chips') return {label:opt.label||'Option',type:'chips',choices:opt.choices.split(',').map(c=>c.trim()).filter(Boolean)};
   }).filter(Boolean);
   setLoading(true);
-  firebase.database().ref('drinks').push({name,emoji,desc,options}).then(()=>{
+  db('drinks').push({name,emoji,desc,options}).then(()=>{
     setLoading(false);
     document.getElementById('newDrinkName').value='';
     document.getElementById('newDrinkDesc').value='';
@@ -1042,7 +1124,7 @@ function saveDrink() {
 }
 function deleteDrink(key) {
   if (!confirm('Remove this drink?')) return;
-  firebase.database().ref('drinks/' + key).remove().then(()=>showToast('Drink removed.'));
+  db('drinks/' + key).remove().then(()=>showToast('Drink removed.'));
 }
 
 function openEditModal(key) {
@@ -1090,7 +1172,7 @@ function saveEditDrink() {
     if (opt.type==='chips') return {label:opt.label||'Option',type:'chips',choices:opt.choices.split(',').map(c=>c.trim()).filter(Boolean)};
   }).filter(Boolean);
   setLoading(true);
-  firebase.database().ref('drinks/' + editingKey).set({name,emoji,desc,options}).then(()=>{
+  db('drinks/' + editingKey).set({name,emoji,desc,options}).then(()=>{
     setLoading(false);
     document.getElementById('editModalBackdrop').classList.remove('show');
     editingKey=null;
@@ -1100,7 +1182,7 @@ function saveEditDrink() {
 
 function saveWANumber() {
   const val = document.getElementById('waNumber')?.value.trim() || '';
-  firebase.database().ref('settings/waNumber').set(val);
+  db('settings/waNumber').set(val);
 }
 
 function setLoading(on) { document.getElementById('loadingBar').style.display = on?'block':'none'; }
