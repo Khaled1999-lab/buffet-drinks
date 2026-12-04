@@ -720,8 +720,8 @@ function submitOrder() {
     localStorage.setItem('myOrderKeys_test', JSON.stringify(keys));
 
     const title = cart.some(i=>i.category==='housekeeping') && cart.some(i=>i.category==='drink')
-      ? '🧾 New Request (Drinks + Housekeeping)'
-      : cart.some(i=>i.category==='housekeeping') ? '🧹 Housekeeping Request' : '🧾 New Drink Order';
+      ? '🧾 طلب جديد (مشروبات + خدمات نظافة)'
+      : cart.some(i=>i.category==='housekeeping') ? '🧹 طلب خدمة نظافة' : '🧾 طلب مشروب جديد';
     const sent = sendWhatsApp(order, title, waWindow);
     cart=[]; updateCartBadge();
     document.getElementById('successTitle').textContent = 'Request Sent!';
@@ -732,15 +732,37 @@ function submitOrder() {
   }).catch(()=>{ setLoading(false); if (waWindow) waWindow.close(); showToast('Error. Try again.'); });
 }
 
+// ── ARABIC WHATSAPP MESSAGE ──
+// Known English words from the menu are translated for the WhatsApp message only.
+// Anything not in this list (e.g. a new drink added by admin) is sent as typed.
+const AR_TERMS = {
+  'Green Tea':'شاي أخضر', 'Nescafé':'نسكافيه', 'Nescafe':'نسكافيه', 'Coffee':'قهوة', 'Tea':'شاي',
+  'Ginger':'جنزبيل', 'Mint':'نعناع', 'Cinnamon':'قرفة', 'Tissues':'مناديل', 'Clean Office':'تنظيف المكتب',
+  'Sugar':'سكر', 'Milk':'حليب', 'Strength':'التركيز', 'Note':'ملاحظة', 'spoon(s)':'معلقة',
+  'No Milk':'بدون حليب', 'Quarter':'ربع', 'Half':'نص', 'Full':'كامل',
+  'Single Bag':'كيس واحد', 'Double Bag':'كيسين'
+};
+const AR_KEYS = Object.keys(AR_TERMS).sort((a,b) => b.length - a.length);
+function toArabic(text) {
+  let out = String(text || '');
+  if (out.startsWith('Note: ')) return 'ملاحظة: ' + out.slice(6);   // keep the person's own note as written
+  AR_KEYS.forEach(k => {
+    const esc = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    out = out.replace(new RegExp('(^|[^A-Za-z])' + esc + '(?![A-Za-z])', 'g'), (m, pre) => pre + AR_TERMS[k]);
+  });
+  return out;
+}
+function arabicTime(t) { return String(t || '').replace(/\bAM\b/i, 'ص').replace(/\bPM\b/i, 'م'); }
+
 function sendWhatsApp(order, title, preOpenedWindow) {
   const waNumber = settings.waNumber || '';
   if (!waNumber) { if (preOpenedWindow) preOpenedWindow.close(); return false; }
-  const lines = [title, '👤 *Name:* ' + order.name, '🕐 *Time:* ' + order.time, ''];
+  const lines = [title, '👤 *الاسم:* ' + order.name, '🕐 *الوقت:* ' + arabicTime(order.time), ''];
   (order.items||[]).forEach((item, i) => {
-    lines.push((i+1) + '. ' + item.emoji + ' *' + item.name + '*');
-    (item.customizations||[]).forEach(c => lines.push('    • ' + c));
+    lines.push((i+1) + '. ' + item.emoji + ' *' + toArabic(item.name) + '*');
+    (item.customizations||[]).forEach(c => lines.push('    • ' + toArabic(c)));
   });
-  lines.push('', '_Sent via REDA Buffet App (TEST)_ ☕');
+  lines.push('', '_تم الإرسال عبر REDA Buffet App_ ☕');
   const cleanNumber = waNumber.replace(/[^0-9]/g, '');
   const encoded = encodeURIComponent(lines.join('\n'));
   const url = `https://api.whatsapp.com/send?phone=${cleanNumber}&text=${encoded}`;
