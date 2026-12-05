@@ -7,6 +7,7 @@
 
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script>
   const firebaseConfig = {
     apiKey:            "AIzaSyBBntwdW-1ZhrEqbvFNGT_HzogvcEXSkhM",
@@ -18,17 +19,31 @@
     appId:             "1:1056126008410:web:5a65b4309ff2641f05ac63"
   };
 
-  const ADMIN_PASSWORD  = "khaled";
-  const OFFICE_PASSWORD = "boy";
+  // Admin and staff sign in with Firebase accounts (Firebase Console → Authentication).
+  // Only the e-mail addresses live here; the passwords are kept by Firebase, not in this page.
+  window.ADMIN_EMAIL = "admin@redabuffet.app";
+  window.STAFF_EMAIL = "staff@redabuffet.app";
 
   firebase.initializeApp(firebaseConfig);
-  window.ADMIN_PASSWORD  = ADMIN_PASSWORD;
-  window.OFFICE_PASSWORD = OFFICE_PASSWORD;
   // TEST ENVIRONMENT: all data is read/written under /test, separate from the live app.
   window.DB_ROOT = 'test';
   window.db = p => firebase.database().ref(p ? window.DB_ROOT + '/' + p : window.DB_ROOT);
-  window._fbReady = true;
-  window.dispatchEvent(new Event('fb-ready'));
+  // Everyone gets a silent anonymous sign-in, so the database rules can require a signed-in user.
+  // If Anonymous sign-in isn't switched on in Firebase yet, the page still starts (old open rules).
+  window.currentRole = () => {
+    const u = firebase.auth().currentUser;
+    if (!u || u.isAnonymous) return 'guest';
+    return u.email === window.ADMIN_EMAIL ? 'admin' : u.email === window.STAFF_EMAIL ? 'staff' : 'guest';
+  };
+  function _markReady() {
+    if (window._fbReady) return;
+    window._fbReady = true;
+    window.dispatchEvent(new Event('fb-ready'));
+  }
+  firebase.auth().onAuthStateChanged(user => {
+    if (user) { _markReady(); return; }
+    firebase.auth().signInAnonymously().catch(err => { console.warn('Anonymous sign-in failed:', err.code); _markReady(); });
+  });
 </script>
 
 <style>
@@ -529,18 +544,35 @@ function showScreen(id) {
   if (id === 'admin' && adminUnlocked) { renderQueueManagement('adminQueueList'); renderDND('adminDND'); }
 }
 
+function signInAs(email, password) {
+  return firebase.auth().signInWithEmailAndPassword(email, password);
+}
+// back to a normal (anonymous) visitor after locking staff/admin
+function backToGuest() {
+  if (currentRole() !== 'guest') firebase.auth().signInAnonymously().catch(() => firebase.auth().signOut());
+}
+function loginError(err) {
+  const c = (err && err.code) || '';
+  if (c.includes('too-many-requests')) return 'Too many tries. Wait a minute and try again.';
+  if (c.includes('network')) return 'No connection. Try again.';
+  return 'Incorrect password.';
+}
+
 function checkPassword() {
   const val = document.getElementById('pwInput').value;
-  if (val === window.ADMIN_PASSWORD) {
+  if (!val) return;
+  signInAs(window.ADMIN_EMAIL, val).then(() => {
     adminUnlocked = true;
     document.getElementById('pwGate').style.display = 'none';
     document.getElementById('adminPanel').style.display = 'block';
     document.getElementById('adminTabBtn').style.display = 'flex';
-    renderAdminDrinks(); renderQueueManagement('adminQueueList'); renderDND('adminDND');
-  } else {
-    document.getElementById('pwError').textContent = 'Incorrect password.';
     document.getElementById('pwInput').value = '';
-  }
+    document.getElementById('pwError').textContent = '';
+    renderAdminDrinks(); renderQueueManagement('adminQueueList'); renderDND('adminDND');
+  }).catch(err => {
+    document.getElementById('pwError').textContent = loginError(err);
+    document.getElementById('pwInput').value = '';
+  });
 }
 function lockAdmin() {
   adminUnlocked = false;
@@ -549,20 +581,28 @@ function lockAdmin() {
   document.getElementById('pwInput').value = '';
   document.getElementById('pwError').textContent = '';
   document.getElementById('adminTabBtn').style.display = 'none';
-  showScreen('menu');
+  if (officeUnlocked) lockOffice(); else { backToGuest(); showScreen('menu'); }
 }
 
+function unlockOfficePanel() {
+  officeUnlocked = true;
+  document.getElementById('pwGateOffice').style.display = 'none';
+  document.getElementById('officePanel').style.display = 'block';
+  document.getElementById('pwInputOffice').value = '';
+  document.getElementById('pwErrorOffice').textContent = '';
+  renderQueueManagement('officeQueueList'); renderDND('officeDND');
+}
 function checkOfficePassword() {
+  if (currentRole() === 'admin') { unlockOfficePanel(); return; }   // admin can use the staff screen too
   const val = document.getElementById('pwInputOffice').value;
-  if (val === window.OFFICE_PASSWORD) {
-    officeUnlocked = true;
-    document.getElementById('pwGateOffice').style.display = 'none';
-    document.getElementById('officePanel').style.display = 'block';
-    renderQueueManagement('officeQueueList'); renderDND('officeDND');
-  } else {
-    document.getElementById('pwErrorOffice').textContent = 'Incorrect password.';
+  if (!val) return;
+  signInAs(window.STAFF_EMAIL, val).then(() => {
+    if (adminUnlocked) { adminUnlocked = false; document.getElementById('pwGate').style.display = 'flex'; document.getElementById('adminPanel').style.display = 'none'; document.getElementById('adminTabBtn').style.display = 'none'; }
+    unlockOfficePanel();
+  }).catch(err => {
+    document.getElementById('pwErrorOffice').textContent = loginError(err);
     document.getElementById('pwInputOffice').value = '';
-  }
+  });
 }
 function lockOffice() {
   officeUnlocked = false;
@@ -570,6 +610,7 @@ function lockOffice() {
   document.getElementById('officePanel').style.display = 'none';
   document.getElementById('pwInputOffice').value = '';
   document.getElementById('pwErrorOffice').textContent = '';
+  if (!adminUnlocked) backToGuest();
   showScreen('menu');
 }
 
@@ -743,7 +784,8 @@ function submitOrder() {
     items: cart.map(i=>({ name:i.name, emoji:i.emoji, customizations:i.customizations, category:i.category })),
     time: new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit', hour12:true }),
     status: 'pending',
-    ts: Date.now()
+    ts: Date.now(),
+    uid: (firebase.auth().currentUser || {}).uid || null
   };
   setLoading(true);
   const newRef = db('orders').push(order);

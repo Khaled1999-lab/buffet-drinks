@@ -1,0 +1,41 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "drinks": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.email == 'admin@redabuffet.app'"
+    },
+
+    "settings": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.email == 'admin@redabuffet.app'",
+      "delayUsage": { ".write": "auth != null && (auth.token.email == 'admin@redabuffet.app' || auth.token.email == 'staff@redabuffet.app')" },
+      "dndUntil":   { ".write": "auth != null && (auth.token.email == 'admin@redabuffet.app' || auth.token.email == 'staff@redabuffet.app')" },
+      "waNumber":   { ".validate": "newData.isString() && newData.val().length <= 20" }
+    },
+
+    "orders": {
+      ".read": "auth != null",
+      "$orderId": {
+        ".write": "auth != null && ((auth.token.email == 'admin@redabuffet.app' || auth.token.email == 'staff@redabuffet.app') || (!data.exists() && newData.child('uid').val() == auth.uid && newData.child('status').val() == 'pending') || (data.exists() && !newData.exists() && data.child('uid').val() == auth.uid && data.child('status').val() == 'pending'))",
+        ".validate": "newData.hasChildren(['name', 'items', 'status', 'ts'])",
+        "name":   { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40" },
+        "status": { ".validate": "newData.val() == 'pending' || newData.val() == 'processing' || newData.val() == 'delayed' || newData.val() == 'ready' || newData.val() == 'done'" },
+        "ts":     { ".validate": "newData.isNumber()" },
+        "uid":    { ".validate": "!data.exists() || newData.val() == data.val()" }
+      }
+    },
+
+    "archivedOrders": {
+      ".read":  "auth != null && (auth.token.email == 'admin@redabuffet.app' || auth.token.email == 'staff@redabuffet.app')",
+      ".write": "auth != null && auth.token.email == 'admin@redabuffet.app'"
+    },
+
+    "test": {
+      ".read":  "auth != null",
+      ".write": "auth != null"
+    }
+  }
+}
