@@ -295,7 +295,7 @@ button:active{transform:scale(.97);}
   <p class="screen-sub">Review and submit your request.</p>
   <div class="name-input-wrap">
     <label>Your Name</label>
-    <input type="text" id="customerName" placeholder="e.g. Sarah" />
+    <input type="text" id="customerName" placeholder="e.g. Sarah" maxlength="40" autocomplete="name" />
   </div>
   <div id="cartList"></div>
   <div id="cartEmpty" class="empty-state" style="padding:30px 0">
@@ -445,6 +445,14 @@ let adminUnlocked = false, officeUnlocked = false, editingKey = null;
 let editCustomOptions = [], customOptions = [];
 let currentScreen = 'menu';
 
+// ── SAFETY: anything typed by people is shown as plain text, never as code ──
+function esc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"'`]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]));
+}
+// Database keys go inside onclick="…('key')": allow only the characters Firebase uses for its own keys.
+function safeKey(k) { return String(k).replace(/[^A-Za-z0-9_-]/g, ''); }
+const MAX_NAME = 40, MAX_NOTE = 120;
+
 function onFbReady(fn) { if (window._fbReady) fn(); else window.addEventListener('fb-ready', fn, { once: true }); }
 
 onFbReady(() => {
@@ -452,7 +460,6 @@ onFbReady(() => {
     drinks = snap.val() || {};
     if (!Object.keys(drinks).length) seedDefaultDrinks();
     else {
-      ensureCinnamonExists();
       renderMenu(); if (adminUnlocked) renderQueueManagement('adminQueueList');
     }
   });
@@ -487,18 +494,10 @@ function seedDefaultDrinks() {
     { name:'Green Tea', emoji:'🍃', desc:'Light & healthy green tea', options:[sugar, bag] },
     { name:'Cinnamon',  emoji:'🟤', desc:'Warm cinnamon drink',       options:[sugar] },
   ];
-  onFbReady(() => defaults.forEach(d => db('drinks').push(d)));
-}
-
-let cinnamonChecked = false;
-function ensureCinnamonExists() {
-  if (cinnamonChecked) return;
-  cinnamonChecked = true;
-  const exists = Object.values(drinks).some(d => (d.name||'').trim().toLowerCase() === 'cinnamon');
-  if (!exists) {
-    const sugar = { label:'Sugar', type:'stepper', unit:'spoon(s)' };
-    db('drinks').push({ name:'Cinnamon', emoji:'🟤', desc:'Warm cinnamon drink', options:[sugar] });
-  }
+  const byKey = {};
+  defaults.forEach((d, i) => { byKey['default_' + i] = d; });
+  // transaction = only the first phone that finds the menu empty writes it
+  onFbReady(() => db('drinks').transaction(cur => cur ? undefined : byKey));
 }
 
 let logoTaps = 0, logoTimer = null;
@@ -580,8 +579,8 @@ function renderMenu() {
     <div class="drink-card" id="card-${i}">
       <div class="drink-card-header" onclick="toggleCard(${i})">
         <div class="drink-card-left">
-          <div class="drink-emoji">${d.emoji||'☕'}</div>
-          <div><div class="drink-name">${d.name}</div>${d.desc?`<div class="drink-desc">${d.desc}</div>`:''}</div>
+          <div class="drink-emoji">${esc(d.emoji||'☕')}</div>
+          <div><div class="drink-name">${esc(d.name)}</div>${d.desc?`<div class="drink-desc">${esc(d.desc)}</div>`:''}</div>
         </div>
         <span class="drink-expand" id="expand-${i}">⌄</span>
       </div>
@@ -590,9 +589,9 @@ function renderMenu() {
           ${renderCustomOptions(d, i)}
           <div class="option-row option-notes">
             <div class="option-label">Extra notes</div>
-            <input type="text" placeholder="Any special requests…" id="notes-${i}" />
+            <input type="text" placeholder="Any special requests…" id="notes-${i}" maxlength="120" />
           </div>
-          <button class="add-to-order-btn" onclick="addToCart('${key}',${i})">Add to order</button>
+          <button class="add-to-order-btn" onclick="addToCart('${safeKey(key)}',${i})">Add to order</button>
         </div>
       </div>
     </div>`).join('');
@@ -603,19 +602,19 @@ function renderCustomOptions(drink, di) {
   return drink.options.map((opt, oi) => {
     if (opt.type === 'stepper') return `
       <div class="option-row">
-        <div class="option-label">${opt.label}</div>
+        <div class="option-label">${esc(opt.label)}</div>
         <div class="stepper">
           <button class="stepper-btn" onclick="stepperChange(${di},${oi},-1)">−</button>
           <span class="stepper-val" id="sv-${di}-${oi}">0.5</span>
           <button class="stepper-btn" onclick="stepperChange(${di},${oi},1)">+</button>
-          <span class="stepper-unit">${opt.unit||'spoon(s)'}</span>
+          <span class="stepper-unit">${esc(opt.unit||'spoon(s)')}</span>
         </div>
       </div>`;
     if (opt.type === 'chips') return `
       <div class="option-row">
-        <div class="option-label">${opt.label}</div>
+        <div class="option-label">${esc(opt.label)}</div>
         <div class="option-chips">
-          ${(opt.choices||[]).map((c,ci)=>`<button class="chip${ci===0?' selected':''}" onclick="selectChip(this)">${c}</button>`).join('')}
+          ${(opt.choices||[]).map((c,ci)=>`<button class="chip${ci===0?' selected':''}" onclick="selectChip(this)">${esc(c)}</button>`).join('')}
         </div>
       </div>`;
     return '';
@@ -651,7 +650,7 @@ function addToCart(key, di) {
       if (grp) { const sel = grp.querySelector('.chip.selected'); if (sel) fixedCustomizations.push(`${opt.label}: ${sel.textContent}`); }
     }
   });
-  const notes = document.getElementById(`notes-${di}`)?.value.trim();
+  const notes = (document.getElementById(`notes-${di}`)?.value || '').trim().slice(0, MAX_NOTE);
   if (notes) fixedCustomizations.push(`Note: ${notes}`);
   cart.push({ name: drink.name, emoji: drink.emoji||'☕', customizations: fixedCustomizations, category:'drink' });
   updateCartBadge();
@@ -685,7 +684,7 @@ function renderHousekeeping() {
         <div class="drink-options-inner">
           <div class="option-row option-notes">
             <div class="option-label">Extra notes</div>
-            <input type="text" placeholder="Any special requests…" id="hknotes-${i}" />
+            <input type="text" placeholder="Any special requests…" id="hknotes-${i}" maxlength="120" />
           </div>
           <button class="add-to-order-btn" onclick="addHKToCart(${i})">Add to order</button>
         </div>
@@ -701,7 +700,7 @@ function toggleHKCard(i) {
 function addHKToCart(i) {
   const item = hkItems[i];
   const customizations = [];
-  const notes = document.getElementById(`hknotes-${i}`)?.value.trim();
+  const notes = (document.getElementById(`hknotes-${i}`)?.value || '').trim().slice(0, MAX_NOTE);
   if (notes) customizations.push(`Note: ${notes}`);
   cart.push({ name: item.name, emoji: item.emoji, customizations, category:'housekeeping' });
   updateCartBadge();
@@ -718,8 +717,8 @@ function renderCart() {
   list.innerHTML = cart.map((item,i) => `
     <div class="order-item">
       <div>
-        <div class="order-item-name">${item.emoji} ${item.name}</div>
-        ${item.customizations.length?`<div class="order-item-details">${item.customizations.join(' · ')}</div>`:''}
+        <div class="order-item-name">${esc(item.emoji)} ${esc(item.name)}</div>
+        ${item.customizations.length?`<div class="order-item-details">${item.customizations.map(esc).join(' · ')}</div>`:''}
       </div>
       <button class="remove-btn" onclick="removeFromCart(${i})">✕</button>
     </div>`).join('');
@@ -727,7 +726,7 @@ function renderCart() {
 function removeFromCart(i) { cart.splice(i,1); updateCartBadge(); renderCart(); }
 
 function submitOrder() {
-  const name = document.getElementById('customerName').value.trim();
+  const name = document.getElementById('customerName').value.replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
   if (!name) { showToast('Please enter your name!'); document.getElementById('customerName').focus(); return; }
   if (!cart.length) { showToast('Your cart is empty!'); return; }
 
@@ -850,12 +849,12 @@ function renderMyRequests() {
     const auto = (o.status !== 'done') ? autoTargetLabel(o) : null;
     return `
     <div class="queue-item">
-      <div class="queue-header"><span class="queue-name">${o.name}</span><span class="queue-time">${o.time}</span></div>
-      <div class="queue-drinks">${(o.items||[]).map(i=>`${i.emoji} ${i.name}${i.customizations?.length?' — '+i.customizations.join(', '):''}`).join('<br>')}</div>
+      <div class="queue-header"><span class="queue-name">${esc(o.name)}</span><span class="queue-time">${esc(o.time)}</span></div>
+      <div class="queue-drinks">${(o.items||[]).map(i=>`${esc(i.emoji)} ${esc(i.name)}${i.customizations?.length?' — '+i.customizations.map(esc).join(', '):''}`).join('<br>')}</div>
       ${auto ? `<div style="font-size:12px;font-weight:600;color:${auto.overdue?'var(--red)':'var(--ink2)'};margin-top:6px">${auto.text}</div>` : ''}
       <div class="queue-footer">
-        <span class="status-badge ${label.cls}">${label.text}</span>
-        ${o.status==='pending' ? `<button class="queue-remove-btn" onclick="cancelMyRequest('${key}')">✕ Cancel</button>` : ''}
+        <span class="status-badge ${esc(label.cls)}">${esc(label.text)}</span>
+        ${o.status==='pending' ? `<button class="queue-remove-btn" onclick="cancelMyRequest('${safeKey(key)}')">✕ Cancel</button>` : ''}
       </div>
     </div>`;
   }).join('');
@@ -913,19 +912,19 @@ function renderQueueManagement(containerId) {
     return `
     <div class="queue-mgmt-item">
       <div class="queue-mgmt-header">
-        <div><span class="queue-mgmt-name">${hasHK?'🧹 ':''}${o.name}</span><span style="color:var(--ink3);font-size:12px;margin-left:8px">${o.time}</span></div>
+        <div><span class="queue-mgmt-name">${hasHK?'🧹 ':''}${esc(o.name)}</span><span style="color:var(--ink3);font-size:12px;margin-left:8px">${esc(o.time)}</span></div>
       </div>
-      <div class="queue-mgmt-drinks">${(o.items||[]).map(it=>`${it.emoji} ${it.name}${it.customizations?.length?' — '+it.customizations.join(', '):''}`).join('<br>')}</div>
+      <div class="queue-mgmt-drinks">${(o.items||[]).map(it=>`${esc(it.emoji)} ${esc(it.name)}${it.customizations?.length?' — '+it.customizations.map(esc).join(', '):''}`).join('<br>')}</div>
       <div style="font-size:12px;font-weight:600;color:${auto.overdue?'var(--red)':'var(--ink2)'};margin-bottom:8px">${auto.text}</div>
       <div class="queue-mgmt-controls">
-        <select class="queue-status-select" onchange="setOrderStatus('${key}', this.value)">
+        <select class="queue-status-select" onchange="setOrderStatus('${safeKey(key)}', this.value)">
           <option value="pending"${o.status==='pending'?' selected':''}>⏳ Pending</option>
           <option value="processing"${o.status==='processing'?' selected':''}>🔧 Processing</option>
           <option value="done"${o.status==='done'?' selected':''}>✔ Done</option>
         </select>
-        <button class="mini-btn delay" ${delayDisabled} onclick="delayOrder('${key}')">⏱ Delay 15m</button>
+        <button class="mini-btn delay" ${delayDisabled} onclick="delayOrder('${safeKey(key)}')">⏱ Delay 15m</button>
         ${delayHtml}
-        <button class="queue-remove-btn" onclick="removeOrder('${key}')">✕ Remove</button>
+        <button class="queue-remove-btn" onclick="removeOrder('${safeKey(key)}')">✕ Remove</button>
       </div>
     </div>`;
   }).join('');
@@ -1056,7 +1055,7 @@ function renderKPIReport(data) {
         <div style="font-weight:700;color:var(--red);font-size:13px;margin-bottom:8px">⚠️ Office boy performance should be reviewed</div>
         ${data.flaggedRuns.map(r => `
           <div style="font-size:12px;color:var(--ink);margin-bottom:6px">
-            • ${r.count}+ consecutive late drink orders — from <strong>${r.from.name}</strong> (${r.from.time}) to <strong>${r.to.name}</strong> (${r.to.time})
+            • ${r.count}+ consecutive late drink orders — from <strong>${esc(r.from.name)}</strong> (${esc(r.from.time)}) to <strong>${esc(r.to.name)}</strong> (${esc(r.to.time)})
           </div>`).join('')}
       </div>`;
   } else {
@@ -1113,12 +1112,12 @@ function renderAdminDrinks() {
   el.innerHTML = list.map(([key, d]) => `
     <div class="admin-drink-item">
       <div class="admin-drink-left">
-        <span style="font-size:24px">${d.emoji||'☕'}</span>
-        <div><div class="admin-drink-name">${d.name}</div><div class="admin-drink-opts">${d.options?.length?d.options.map(o=>o.label).join(', '):'No options'}</div></div>
+        <span style="font-size:24px">${esc(d.emoji||'☕')}</span>
+        <div><div class="admin-drink-name">${esc(d.name)}</div><div class="admin-drink-opts">${d.options?.length?d.options.map(o=>esc(o.label)).join(', '):'No options'}</div></div>
       </div>
       <div style="display:flex;gap:6px">
-        <button class="delete-btn" style="background:var(--accent-light);color:var(--accent)" onclick="openEditModal('${key}')">✏️</button>
-        <button class="delete-btn" onclick="deleteDrink('${key}')">🗑</button>
+        <button class="delete-btn" style="background:var(--accent-light);color:var(--accent)" onclick="openEditModal('${safeKey(key)}')">✏️</button>
+        <button class="delete-btn" onclick="deleteDrink('${safeKey(key)}')">🗑</button>
       </div>
     </div>`).join('');
 }
@@ -1128,13 +1127,13 @@ function removeCustomOption(i) { customOptions.splice(i,1); renderCustomBuilder(
 function renderCustomBuilder() {
   document.getElementById('customBuilder').innerHTML = customOptions.map((opt,i)=>`
     <div class="custom-option-row">
-      <input type="text" placeholder="Label" value="${opt.label}" oninput="customOptions[${i}].label=this.value"/>
+      <input type="text" placeholder="Label" value="${esc(opt.label)}" oninput="customOptions[${i}].label=this.value"/>
       <select onchange="customOptions[${i}].type=this.value;renderCustomBuilder()">
         <option value="stepper"${opt.type==='stepper'?' selected':''}>Stepper</option>
         <option value="chips"${opt.type==='chips'?' selected':''}>Chips</option>
       </select>
-      ${opt.type==='stepper'?`<input type="text" placeholder="Unit" value="${opt.unit}" style="width:60px" oninput="customOptions[${i}].unit=this.value"/>`:''}
-      ${opt.type==='chips'?`<input type="text" placeholder="Choices (comma sep)" value="${opt.choices}" style="flex:2" oninput="customOptions[${i}].choices=this.value"/>`:''}
+      ${opt.type==='stepper'?`<input type="text" placeholder="Unit" value="${esc(opt.unit)}" style="width:60px" oninput="customOptions[${i}].unit=this.value"/>`:''}
+      ${opt.type==='chips'?`<input type="text" placeholder="Choices (comma sep)" value="${esc(opt.choices)}" style="flex:2" oninput="customOptions[${i}].choices=this.value"/>`:''}
       <button class="remove-custom-btn" onclick="removeCustomOption(${i})">✕</button>
     </div>`).join('');
 }
@@ -1187,13 +1186,13 @@ function removeEditCustomOption(i) { editCustomOptions.splice(i,1); renderEditCu
 function renderEditCustomBuilder() {
   document.getElementById('editCustomBuilder').innerHTML = editCustomOptions.map((opt,i)=>`
     <div class="custom-option-row">
-      <input type="text" placeholder="Label" value="${opt.label}" oninput="editCustomOptions[${i}].label=this.value"/>
+      <input type="text" placeholder="Label" value="${esc(opt.label)}" oninput="editCustomOptions[${i}].label=this.value"/>
       <select onchange="editCustomOptions[${i}].type=this.value;renderEditCustomBuilder()">
         <option value="stepper"${opt.type==='stepper'?' selected':''}>Stepper</option>
         <option value="chips"${opt.type==='chips'?' selected':''}>Chips</option>
       </select>
-      ${opt.type==='stepper'?`<input type="text" placeholder="Unit" value="${opt.unit}" style="width:60px" oninput="editCustomOptions[${i}].unit=this.value"/>`:''}
-      ${opt.type==='chips'?`<input type="text" placeholder="Choices (comma sep)" value="${opt.choices}" style="flex:2" oninput="editCustomOptions[${i}].choices=this.value"/>`:''}
+      ${opt.type==='stepper'?`<input type="text" placeholder="Unit" value="${esc(opt.unit)}" style="width:60px" oninput="editCustomOptions[${i}].unit=this.value"/>`:''}
+      ${opt.type==='chips'?`<input type="text" placeholder="Choices (comma sep)" value="${esc(opt.choices)}" style="flex:2" oninput="editCustomOptions[${i}].choices=this.value"/>`:''}
       <button class="remove-custom-btn" onclick="removeEditCustomOption(${i})">✕</button>
     </div>`).join('');
 }
