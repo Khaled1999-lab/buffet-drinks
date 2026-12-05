@@ -159,6 +159,14 @@ button:active{transform:scale(.97);}
 .name-input-wrap label{font-size:12px;font-weight:700;color:var(--ink2);display:block;margin-bottom:8px;}
 .name-input-wrap input{width:100%;padding:15px 16px;border-radius:var(--radius-sm);border:1.5px solid var(--border);font-size:16px;font-weight:600;background:var(--surface);color:var(--ink);outline:none;font-family:inherit;box-shadow:var(--shadow);}
 .name-input-wrap input:focus{border-color:var(--brand);}
+.deliver-wrap{margin-bottom:18px;}
+.deliver-wrap label{font-size:12px;font-weight:700;color:var(--ink2);display:block;margin-bottom:8px;}
+.deliver-wrap .option-chips{gap:8px;}
+.deliver-other{margin-top:10px;display:none;}
+.deliver-other.show{display:block;}
+.deliver-other input{width:100%;padding:13px 16px;border-radius:var(--radius-sm);border:1.5px solid var(--border);font-size:15px;font-weight:500;background:var(--surface);color:var(--ink);outline:none;font-family:inherit;}
+.deliver-other input:focus{border-color:var(--brand);}
+.deliver-tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--brand-2);background:var(--brand-tint);padding:4px 10px;border-radius:999px;margin-bottom:8px;}
 .order-item{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
 .order-item-name{font-size:15px;font-weight:700;}
 .order-item-details{font-size:13px;color:var(--ink2);margin-top:5px;line-height:1.55;font-weight:500;}
@@ -313,6 +321,13 @@ button:active{transform:scale(.97);}
   <div class="name-input-wrap">
     <label>Your Name</label>
     <input type="text" id="customerName" placeholder="e.g. Sarah" maxlength="40" autocomplete="name" />
+  </div>
+  <div class="deliver-wrap">
+    <label>📍 Deliver To</label>
+    <div class="option-chips" id="deliverChips"></div>
+    <div class="deliver-other" id="deliverOtherWrap">
+      <input type="text" id="deliverOther" maxlength="60" placeholder="e.g. Eng. Ahmed's office, 2nd floor" />
+    </div>
   </div>
   <div id="cartList"></div>
   <div id="cartEmpty" class="empty-state" style="padding:30px 0">
@@ -768,10 +783,42 @@ function renderCart() {
 }
 function removeFromCart(i) { cart.splice(i,1); updateCartBadge(); renderCart(); }
 
+// ── DELIVER TO ──
+// Edit this list to match the building. 'ar' is what staff read in the WhatsApp message.
+const DELIVER_PLACES = [
+  { id:'office',  en:'My office',          ar:'مكتبي' },
+  { id:'conf',    en:'Conference Room',    ar:'قاعة المؤتمرات' },
+  { id:'bigmeet', en:'Big Meeting Room',   ar:'غرفة الاجتماعات الكبيرة' },
+  { id:'smlmeet', en:'Small Meeting Room', ar:'غرفة الاجتماعات الصغيرة' },
+  { id:'other',   en:'Other…',             ar:'' },
+];
+let deliverChoice = 'office';
+function renderDeliverChips() {
+  document.getElementById('deliverChips').innerHTML = DELIVER_PLACES.map(pl =>
+    `<button type="button" class="chip${pl.id===deliverChoice?' selected':''}" onclick="pickDeliver('${pl.id}')">${esc(pl.en)}</button>`).join('');
+  document.getElementById('deliverOtherWrap').classList.toggle('show', deliverChoice === 'other');
+}
+function pickDeliver(id) {
+  deliverChoice = id; renderDeliverChips();
+  if (id === 'other') document.getElementById('deliverOther').focus();
+}
+function getDeliverTo() {
+  if (deliverChoice === 'other') return (document.getElementById('deliverOther').value || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  return (DELIVER_PLACES.find(pl => pl.id === deliverChoice) || DELIVER_PLACES[0]).en;
+}
+function resetDeliverTo() { deliverChoice = 'office'; document.getElementById('deliverOther').value = ''; renderDeliverChips(); }
+function deliverToArabic(v) {
+  const pl = DELIVER_PLACES.find(x => x.en === v);
+  if (pl && pl.ar) return pl.ar;
+  return v ? toArabic(v) : 'مكتبي';
+}
+renderDeliverChips();
+
 function submitOrder() {
   const name = document.getElementById('customerName').value.replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
   if (!name) { showToast('Please enter your name!'); document.getElementById('customerName').focus(); return; }
   if (!cart.length) { showToast('Your cart is empty!'); return; }
+  if (deliverChoice === 'other' && !getDeliverTo()) { showToast('Where should we deliver it?'); document.getElementById('deliverOther').focus(); return; }
 
   // iOS Safari blocks window.open() if it happens after an async delay.
   // So we open a blank tab RIGHT NOW (synchronously, as part of this click),
@@ -783,6 +830,7 @@ function submitOrder() {
     name,
     items: cart.map(i=>({ name:i.name, emoji:i.emoji, customizations:i.customizations, category:i.category })),
     time: new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit', hour12:true }),
+    deliverTo: getDeliverTo(),
     status: 'pending',
     ts: Date.now(),
     uid: (firebase.auth().currentUser || {}).uid || null
@@ -800,7 +848,7 @@ function submitOrder() {
       ? '🧾 طلب جديد (مشروبات + خدمات نظافة)'
       : cart.some(i=>i.category==='housekeeping') ? '🧹 طلب خدمة نظافة' : '🧾 طلب مشروب جديد';
     const sent = sendWhatsApp(order, title, waWindow);
-    cart=[]; updateCartBadge();
+    cart=[]; updateCartBadge(); resetDeliverTo();
     document.getElementById('successTitle').textContent = 'Request Sent!';
     document.getElementById('successMsg').textContent = sent
       ? `Thanks, ${name}! WhatsApp is opening — just tap Send!`
@@ -865,7 +913,7 @@ function arabicTime(t) { return String(t || '').replace(/\bAM\b/i, 'ص').replace
 function sendWhatsApp(order, title, preOpenedWindow) {
   const waNumber = settings.waNumber || '';
   if (!waNumber) { if (preOpenedWindow) preOpenedWindow.close(); return false; }
-  const lines = [title, '👤 *الاسم:* ' + arabicName(order.name), '🕐 *الوقت:* ' + arabicTime(order.time), ''];
+  const lines = [title, '👤 *الاسم:* ' + arabicName(order.name), '📍 *التوصيل:* ' + deliverToArabic(order.deliverTo), '🕐 *الوقت:* ' + arabicTime(order.time), ''];
   (order.items||[]).forEach((item, i) => {
     lines.push((i+1) + '. ' + item.emoji + ' *' + toArabic(item.name) + '*');
     (item.customizations||[]).forEach(c => lines.push('    • ' + toArabic(c)));
@@ -894,6 +942,7 @@ function renderMyRequests() {
     return `
     <div class="queue-item">
       <div class="queue-header"><span class="queue-name">${esc(o.name)}</span><span class="queue-time">${esc(o.time)}</span></div>
+      ${o.deliverTo ? `<div class="deliver-tag">📍 ${esc(o.deliverTo)}</div>` : ''}
       <div class="queue-drinks">${(o.items||[]).map(i=>`${esc(i.emoji)} ${esc(i.name)}${i.customizations?.length?' — '+i.customizations.map(esc).join(', '):''}`).join('<br>')}</div>
       ${auto ? `<div style="font-size:12px;font-weight:600;color:${auto.overdue?'var(--red)':'var(--ink2)'};margin-top:6px">${auto.text}</div>` : ''}
       <div class="queue-footer">
@@ -958,6 +1007,7 @@ function renderQueueManagement(containerId) {
       <div class="queue-mgmt-header">
         <div><span class="queue-mgmt-name">${hasHK?'🧹 ':''}${esc(o.name)}</span><span style="color:var(--ink3);font-size:12px;margin-left:8px">${esc(o.time)}</span></div>
       </div>
+      ${o.deliverTo ? `<div class="deliver-tag">📍 ${esc(o.deliverTo)}</div>` : ''}
       <div class="queue-mgmt-drinks">${(o.items||[]).map(it=>`${esc(it.emoji)} ${esc(it.name)}${it.customizations?.length?' — '+it.customizations.map(esc).join(', '):''}`).join('<br>')}</div>
       <div style="font-size:12px;font-weight:600;color:${auto.overdue?'var(--red)':'var(--ink2)'};margin-bottom:8px">${auto.text}</div>
       <div class="queue-mgmt-controls">
