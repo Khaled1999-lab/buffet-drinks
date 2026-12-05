@@ -161,7 +161,8 @@ button:active{transform:scale(.97);}
 .name-input-wrap input:focus{border-color:var(--brand);}
 .deliver-wrap{margin-bottom:18px;}
 .deliver-wrap label{font-size:12px;font-weight:700;color:var(--ink2);display:block;margin-bottom:8px;}
-.deliver-wrap .option-chips{gap:8px;}
+.deliver-select{width:100%;padding:14px 44px 14px 16px;border-radius:var(--radius-sm);border:1.5px solid var(--border);font-size:16px;font-weight:600;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23E92D31' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 16px center;color:var(--ink);outline:none;font-family:inherit;box-shadow:var(--shadow);-webkit-appearance:none;appearance:none;cursor:pointer;}
+.deliver-select:focus{border-color:var(--brand);}
 .deliver-other{margin-top:10px;display:none;}
 .deliver-other.show{display:block;}
 .deliver-other input{width:100%;padding:13px 16px;border-radius:var(--radius-sm);border:1.5px solid var(--border);font-size:15px;font-weight:500;background:var(--surface);color:var(--ink);outline:none;font-family:inherit;}
@@ -324,9 +325,9 @@ button:active{transform:scale(.97);}
   </div>
   <div class="deliver-wrap">
     <label>📍 Deliver To</label>
-    <div class="option-chips" id="deliverChips"></div>
+    <select class="deliver-select" id="deliverSelect" onchange="pickDeliver(this.value)"></select>
     <div class="deliver-other" id="deliverOtherWrap">
-      <input type="text" id="deliverOther" maxlength="60" placeholder="e.g. Eng. Ahmed's office, 2nd floor" />
+      <input type="text" id="deliverOther" maxlength="40" placeholder="اسم الموظف — e.g. Ahmed Ali" />
     </div>
   </div>
   <div id="cartList"></div>
@@ -783,19 +784,20 @@ function renderCart() {
 }
 function removeFromCart(i) { cart.splice(i,1); updateCartBadge(); renderCart(); }
 
-// ── DELIVER TO ──
-// Edit this list to match the building. 'ar' is what staff read in the WhatsApp message.
+// ── DELIVER TO (dropdown) ──
+// Edit this list to match the building.
 const DELIVER_PLACES = [
-  { id:'office',  en:'My office',          ar:'مكتبي' },
-  { id:'conf',    en:'Conference Room',    ar:'قاعة المؤتمرات' },
-  { id:'bigmeet', en:'Big Meeting Room',   ar:'غرفة الاجتماعات الكبيرة' },
-  { id:'smlmeet', en:'Small Meeting Room', ar:'غرفة الاجتماعات الصغيرة' },
-  { id:'other',   en:'Other…',             ar:'' },
+  { id:'office',  label:'مكتبي' },
+  { id:'mainmeet', label:'غرفة الاجتماعات الأساسية' },
+  { id:'smlmeet', label:'غرفة الاجتماعات الصغيرة' },
+  { id:'other',   label:'مكتب موظف تاني' },
 ];
+const OTHER_OFFICE_PREFIX = 'مكتب: ';
 let deliverChoice = 'office';
 function renderDeliverChips() {
-  document.getElementById('deliverChips').innerHTML = DELIVER_PLACES.map(pl =>
-    `<button type="button" class="chip${pl.id===deliverChoice?' selected':''}" onclick="pickDeliver('${pl.id}')">${esc(pl.en)}</button>`).join('');
+  const sel = document.getElementById('deliverSelect');
+  sel.innerHTML = DELIVER_PLACES.map(pl => `<option value="${pl.id}">${esc(pl.label)}</option>`).join('');
+  sel.value = deliverChoice;
   document.getElementById('deliverOtherWrap').classList.toggle('show', deliverChoice === 'other');
 }
 function pickDeliver(id) {
@@ -803,14 +805,18 @@ function pickDeliver(id) {
   if (id === 'other') document.getElementById('deliverOther').focus();
 }
 function getDeliverTo() {
-  if (deliverChoice === 'other') return (document.getElementById('deliverOther').value || '').replace(/\s+/g, ' ').trim().slice(0, 60);
-  return (DELIVER_PLACES.find(pl => pl.id === deliverChoice) || DELIVER_PLACES[0]).en;
+  if (deliverChoice === 'other') {
+    const who = (document.getElementById('deliverOther').value || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    return who ? OTHER_OFFICE_PREFIX + who : '';
+  }
+  return (DELIVER_PLACES.find(pl => pl.id === deliverChoice) || DELIVER_PLACES[0]).label;
 }
 function resetDeliverTo() { deliverChoice = 'office'; document.getElementById('deliverOther').value = ''; renderDeliverChips(); }
+// WhatsApp: the other employee's name is translated like the customer's name
 function deliverToArabic(v) {
-  const pl = DELIVER_PLACES.find(x => x.en === v);
-  if (pl && pl.ar) return pl.ar;
-  return v ? toArabic(v) : 'مكتبي';
+  if (!v) return 'مكتبي';
+  if (v.startsWith(OTHER_OFFICE_PREFIX)) return OTHER_OFFICE_PREFIX + arabicName(v.slice(OTHER_OFFICE_PREFIX.length));
+  return v;
 }
 renderDeliverChips();
 
@@ -818,7 +824,7 @@ function submitOrder() {
   const name = document.getElementById('customerName').value.replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
   if (!name) { showToast('Please enter your name!'); document.getElementById('customerName').focus(); return; }
   if (!cart.length) { showToast('Your cart is empty!'); return; }
-  if (deliverChoice === 'other' && !getDeliverTo()) { showToast('Where should we deliver it?'); document.getElementById('deliverOther').focus(); return; }
+  if (deliverChoice === 'other' && !getDeliverTo()) { showToast("Type the employee's name"); document.getElementById('deliverOther').focus(); return; }
 
   // iOS Safari blocks window.open() if it happens after an async delay.
   // So we open a blank tab RIGHT NOW (synchronously, as part of this click),
