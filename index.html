@@ -325,7 +325,7 @@ button:active{transform:scale(.97);}
     <label>📍 Deliver To</label>
     <select class="deliver-select" id="deliverSelect" onchange="pickDeliver(this.value)"></select>
     <div class="deliver-other" id="deliverOtherWrap">
-      <input type="text" id="deliverOther" maxlength="40" placeholder="اسم الموظف — e.g. Ahmed Ali" />
+      <input type="text" id="deliverOther" maxlength="40" placeholder="Employee name, e.g. Ahmed Ali" />
     </div>
   </div>
   <div id="cartList"></div>
@@ -784,13 +784,14 @@ function removeFromCart(i) { cart.splice(i,1); updateCartBadge(); renderCart(); 
 
 // ── DELIVER TO (dropdown) ──
 // Edit this list to match the building.
+// 'label' is shown on the website (English), 'ar' is sent in the WhatsApp message.
 const DELIVER_PLACES = [
-  { id:'office',  label:'مكتبي' },
-  { id:'mainmeet', label:'غرفة الاجتماعات الأساسية' },
-  { id:'smlmeet', label:'غرفة الاجتماعات الصغيرة' },
-  { id:'other',   label:'مكتب موظف تاني' },
+  { id:'office',   label:'My office',                 ar:'مكتبي' },
+  { id:'mainmeet', label:'Main Meeting Room',         ar:'غرفة الاجتماعات الأساسية' },
+  { id:'smlmeet',  label:'Small Meeting Room',        ar:'غرفة الاجتماعات الصغيرة' },
+  { id:'other',    label:"Another employee's office", ar:'' },
 ];
-const OTHER_OFFICE_PREFIX = 'مكتب: ';
+const OTHER_OFFICE_PREFIX = 'Office: ', OTHER_OFFICE_PREFIX_AR = 'مكتب: ';
 let deliverChoice = 'office';
 function renderDeliverChips() {
   const sel = document.getElementById('deliverSelect');
@@ -813,8 +814,9 @@ function resetDeliverTo() { deliverChoice = 'office'; document.getElementById('d
 // WhatsApp: the other employee's name is translated like the customer's name
 function deliverToArabic(v) {
   if (!v) return 'مكتبي';
-  if (v.startsWith(OTHER_OFFICE_PREFIX)) return OTHER_OFFICE_PREFIX + arabicName(v.slice(OTHER_OFFICE_PREFIX.length));
-  return v;
+  if (v.startsWith(OTHER_OFFICE_PREFIX)) return OTHER_OFFICE_PREFIX_AR + arabicName(v.slice(OTHER_OFFICE_PREFIX.length));
+  const pl = DELIVER_PLACES.find(x => x.label === v);
+  return pl && pl.ar ? pl.ar : v;
 }
 renderDeliverChips();
 
