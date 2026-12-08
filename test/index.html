@@ -3,6 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Link preview (WhatsApp shows this card for the link at the end of each order message) -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="RFZ Buffet">
+<meta property="og:description" content="Drinks &amp; services">
+<meta property="og:url" content="https://khaled1999-lab.github.io/buffet-drinks/test/">
+<meta property="og:image" content="https://khaled1999-lab.github.io/buffet-drinks/og-logo.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <title>REDA Buffet (TEST)</title>
 
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
@@ -922,6 +930,7 @@ function arabicTime(t) { return String(t || '').replace(/\bAM\b/i, 'ص').replace
 
 // WhatsApp message language: 'en' = English, 'ar' = Arabic (names, drinks and places translated)
 const WA_LANG = 'en';
+const APP_LINK = 'https://khaled1999-lab.github.io/buffet-drinks/test/';
 
 function sendWhatsApp(order, title, preOpenedWindow) {
   const waNumber = settings.waNumber || '';
@@ -935,7 +944,8 @@ function sendWhatsApp(order, title, preOpenedWindow) {
     lines.push((i+1) + '. ' + item.emoji + ' *' + tr(item.name) + '*');
     (item.customizations||[]).forEach(c => lines.push('    • ' + tr(c)));
   });
-  lines.push('', 'Sent Via RFZ_Buffet_App ☕');
+  // the link makes WhatsApp show the logo preview card (og:image in <head>)
+  lines.push('', 'Sent Via RFZ_Buffet_App ☕', APP_LINK);
   const cleanNumber = waNumber.replace(/[^0-9]/g, '');
   const encoded = encodeURIComponent(lines.join('\n'));
   const url = `https://api.whatsapp.com/send?phone=${cleanNumber}&text=${encoded}`;
