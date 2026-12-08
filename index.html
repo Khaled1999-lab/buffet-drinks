@@ -933,7 +933,7 @@ function sendWhatsApp(order, title, preOpenedWindow) {
     lines.push((i+1) + '. ' + item.emoji + ' *' + tr(item.name) + '*');
     (item.customizations||[]).forEach(c => lines.push('    • ' + tr(c)));
   });
-  lines.push('', 'Sent Via REDA_Buffet_App ☕');
+  lines.push('', 'Sent Via RFZ_Buffet_App ☕');
   const cleanNumber = waNumber.replace(/[^0-9]/g, '');
   const encoded = encodeURIComponent(lines.join('\n'));
   const url = `https://api.whatsapp.com/send?phone=${cleanNumber}&text=${encoded}`;
