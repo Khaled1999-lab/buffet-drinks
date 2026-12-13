@@ -45,6 +45,7 @@
     if (!document.body) return;
     const team = currentRole() !== 'guest';
     document.body.classList.toggle('team-mode', team);
+    if (!team) { const l = document.getElementById('myRequestsList'); if (l) l.innerHTML = ''; }   // don't keep everyone's orders on screen after Lock
     if (!team && typeof currentScreen !== 'undefined' && currentScreen === 'myrequests') showScreen('menu');
   };
   document.addEventListener('DOMContentLoaded', () => window.applyRoleUI());
@@ -350,7 +351,7 @@ body.team-mode #tab-myrequests{display:flex;}
 
 <div class="screen" id="screen-myrequests">
   <h1 class="screen-title">Live Queue</h1>
-  <p class="screen-sub">Requests you've placed from this device.</p>
+  <p class="screen-sub" id="queueSub">Requests you've placed from this device.</p>
   <div id="myRequestsList"><div class="empty-state"><div class="icon">📋</div>No requests yet.</div></div>
 </div>
 
@@ -961,7 +962,10 @@ function closeSuccess() { document.getElementById('successOverlay').classList.re
 // ── MY REQUESTS (requester view) ──
 function renderMyRequests() {
   const el = document.getElementById('myRequestsList');
-  const keys = JSON.parse(localStorage.getItem('myOrderKeys_test') || '[]');
+  const team = currentRole() !== 'guest';   // staff & admin see every order
+  const sub = document.getElementById('queueSub');
+  if (sub) sub.textContent = team ? 'All requests from everyone, newest first.' : "Requests you've placed from this device.";
+  const keys = team ? Object.keys(orders || {}) : JSON.parse(localStorage.getItem('myOrderKeys_test') || '[]');
   const list = keys.map(k => [k, orders[k]]).filter(([k,o]) => o).sort((a,b) => (b[1].ts||0)-(a[1].ts||0));
   if (!list.length) { el.innerHTML = '<div class="empty-state"><div class="icon">📋</div>No requests yet.</div>'; return; }
   const dndActive = settings.dndUntil && Date.now() < settings.dndUntil;
