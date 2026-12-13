@@ -49,7 +49,16 @@
     if (!team && typeof currentScreen !== 'undefined' && currentScreen === 'myrequests') showScreen('menu');
   };
   document.addEventListener('DOMContentLoaded', () => window.applyRoleUI());
+  let _firstAuth = true;
   firebase.auth().onAuthStateChanged(user => {
+    // A staff/admin login is only for the visit it was typed in: after a refresh or
+    // reopening the link, go back to a normal visitor (Queue hidden, password asked again).
+    if (_firstAuth && user && !user.isAnonymous) {
+      _firstAuth = false;
+      firebase.auth().signInAnonymously().catch(() => firebase.auth().signOut());
+      return;
+    }
+    _firstAuth = false;
     window.applyRoleUI();
     if (user) { _markReady(); return; }
     firebase.auth().signInAnonymously().catch(err => { console.warn('Anonymous sign-in failed:', err.code); _markReady(); });
