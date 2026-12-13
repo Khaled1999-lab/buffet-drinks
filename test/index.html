@@ -40,7 +40,16 @@
     window._fbReady = true;
     window.dispatchEvent(new Event('fb-ready'));
   }
+  // Queue tab is for the office boy (staff) and admin only
+  window.applyRoleUI = function () {
+    if (!document.body) return;
+    const team = currentRole() !== 'guest';
+    document.body.classList.toggle('team-mode', team);
+    if (!team && typeof currentScreen !== 'undefined' && currentScreen === 'myrequests') showScreen('menu');
+  };
+  document.addEventListener('DOMContentLoaded', () => window.applyRoleUI());
   firebase.auth().onAuthStateChanged(user => {
+    window.applyRoleUI();
     if (user) { _markReady(); return; }
     firebase.auth().signInAnonymously().catch(err => { console.warn('Anonymous sign-in failed:', err.code); _markReady(); });
   });
@@ -101,6 +110,8 @@ button:active{transform:scale(.97);}
 .tab-btn.active .tab-icon{filter:none;opacity:1;transform:translateY(-1px);}
 #adminTabBtn{display:none;}
 #staffTabBtn{display:none;}
+#tab-myrequests{display:none;}            /* Queue: staff & admin only */
+body.team-mode #tab-myrequests{display:flex;}
 
 /* ── screens ── */
 .screen{display:none;padding:20px 16px 30px;animation:fadeUp .25s ease;}.screen.active{display:block;}
@@ -547,6 +558,7 @@ function handleLogoTap() {
 }
 
 function showScreen(id) {
+  if (id === 'myrequests' && currentRole() === 'guest') id = 'menu';   // Queue hidden from normal users
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
   document.getElementById('screen-' + id).classList.add('active');
@@ -862,7 +874,7 @@ function submitOrder() {
     document.getElementById('successTitle').textContent = 'Request Sent!';
     document.getElementById('successMsg').textContent = sent
       ? `Thanks, ${name}! WhatsApp is opening — just tap Send!`
-      : `Thanks, ${name}! Check "Queue" tab to track your order.`;
+      : `Thanks, ${name}! Your request has been received.`;
     document.getElementById('successOverlay').classList.add('show');
   }).catch(()=>{ setLoading(false); if (waWindow) waWindow.close(); showToast('Error. Try again.'); });
 }
@@ -944,7 +956,7 @@ function sendWhatsApp(order, title, preOpenedWindow) {
   return true;
 }
 
-function closeSuccess() { document.getElementById('successOverlay').classList.remove('show'); showScreen('myrequests'); }
+function closeSuccess() { document.getElementById('successOverlay').classList.remove('show'); showScreen(currentRole() === 'guest' ? 'menu' : 'myrequests'); }
 
 // ── MY REQUESTS (requester view) ──
 function renderMyRequests() {
